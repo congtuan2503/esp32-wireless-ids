@@ -1,18 +1,43 @@
 # ESP32-WIDS Architecture and Data Contracts
 
-Status: Week 1, Task 1 — October 27, 2026. Schemas and validation helpers are implemented; the processing pipeline below is a design, not an operational system.
+The versioned schemas, validation helpers, and shared telemetry parser are implemented. The adapter, detection, and Wazuh flows below describe the target system.
 
 ## Components and ownership
 
-| Component | Responsibility | Task 1 state |
+| Component | Responsibility | Current state |
 | --- | --- | --- |
 | `firmware/` | Observe allowed management frames and emit minimal metadata. | ESP-IDF skeleton only; no Wi-Fi calls. |
-| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Package boundary only. |
+| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared telemetry parser implemented. Adapters and persistence are planned. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
 | `detection/` | Evaluate validated events with configurable rules and emit alerts. | Package boundary only. |
 | `configs/` | Portable collector/replay/detection templates. | TOML examples; no loader. |
 | `wazuh/` | Host log collection, manager rules, and deployment documentation. | Reserved directories only. |
 | [`tests/fixtures/`](../tests/fixtures/README.md) | Synthetic examples grouped by telemetry, envelope, alert, and serial format. | Implemented. |
+
+## Verified parser and planned Replay
+
+Solid arrows show the verified Day 1 parser path. Dotted arrows show the planned Day 2 adapter and envelope paths. The [progress log](PROGRESS.md#day-1-shared-telemetry-parser) records the actual tests.
+
+```mermaid
+flowchart TD
+    Fixture["Synthetic telemetry fixture"] --> Parser["parse_telemetry: strict UTF-8 and JSON"]
+    Parser --> Validate["Validate against telemetry v1"]
+    Parser -->|Decode error| Error["TelemetryParseError.code"]
+    Validate -->|Invalid| Error
+    Validate -->|Valid| Telemetry["Validated telemetry dict"]
+    Replay["Day 2: read JSONL in file order"] -.->|telemetry_jsonl| Parser
+    Telemetry -.-> Import["Wrap with import time in UTC"]
+    Replay -.->|received_event_jsonl| Recorded["Strict JSON and envelope v1 validation"]
+    Recorded -.-> Preserve["Preserve recorded received_at"]
+    Import -.-> Output["Validated envelopes in memory"]
+    Preserve -.-> Output
+```
+
+- Implement Replay for the two explicit JSONL formats. `telemetry_jsonl` passes one complete bare record to `parse_telemetry` and uses an injected host UTC clock for import time. It preserves sensor `uptime_ms`. [Bare telemetry fixture](../tests/fixtures/telemetry/telemetry.valid.jsonl)
+- For `received_event_jsonl`, apply the same strict JSON decoding rules to the complete envelope and run the envelope schema, which references telemetry v1 for the nested object. Retain the recorded `received_at`. An ordinary JSON decode before shared validation would lose duplicate-key information and could round numbers. [Recorded envelope fixture](../tests/fixtures/envelopes/received-event.valid.jsonl) · [Envelope schema](../schemas/received-event-v1.schema.json)
+- Preserve file order. For an invalid record, report a safe reason with the line number and continue with subsequent records. Surface file I/O errors to the caller. At the default `persist_identifiers = false`, keep accepted envelopes in memory and leave `collector.output_path` inactive. [Replay template](../configs/replay.example.toml)
+
+The [Day 2 acceptance evidence](PROGRESS.md#day-2-exit-evidence) covers both formats, time behavior, malformed input, file errors, and default privacy. Serial framing and detection are later workloads.
 
 ## Architecture diagram
 
@@ -52,7 +77,7 @@ flowchart TD
     Privacy --> Alert --> Logs --> Agent --> SIEM --> SOC
 ```
 
-The two routes into the privacy filter represent optional event recording and detection alerts. No persistent path may bypass filtering. The diagram includes future components; only contracts, scaffolding, fixtures, and tests exist now.
+The two routes into the privacy filter represent optional event recording and detection alerts. Every persistent path must apply filtering. See the [component status](#components-and-ownership) for implementation progress.
 
 ## Firmware wire framing
 
@@ -67,10 +92,10 @@ The future collector will:
 1. Read a bounded complete line. Limit bytes before JSON decoding; discard an oversized record through its newline so fragments do not become records.
 2. Ignore blank/debug lines that do not start with the exact ASCII `WIDS:` prefix. Never persist their contents. Leading spaces, log prefixes, and embedded `WIDS:` do not qualify.
 3. Sample host UTC reception time immediately after receiving the complete prefixed line, before validation; retain it only if the event is valid.
-4. Remove exactly one prefix and decode one JSON object. Reject invalid UTF-8, empty JSON, truncated JSON, duplicate keys, non-finite numbers, multiple JSON values, and schema violations. Standard `json.loads` alone does not enforce every one of these requirements; explicit handling and parser tests belong to the later implementation task.
+4. Remove exactly one prefix and pass the complete JSON bytes to `collector.parser.parse_telemetry`. The shared parser checks UTF-8, rejects empty or truncated JSON, duplicate keys, non-finite literals and multiple JSON values, and validates the decoded value against telemetry v1. See the [collector guide](../collector/README.md) for the error codes.
 5. Attach reception metadata in a separate envelope and feed the shared detection path. Count failures by safe reason codes without logging raw input or complete validation exceptions.
 
-The [serial fixtures](../tests/fixtures/serial/README.md) contain wire examples with `WIDS:` framing. Select `serial_text` when replaying this format. Production framing and error handling are not implemented in Task 1.
+The [serial fixtures](../tests/fixtures/serial/README.md) contain wire examples with `WIDS:` framing. Select `serial_text` when replaying this format once its adapter is implemented.
 
 ## Telemetry contract 1.0
 

@@ -1,1 +1,1 @@
-"""Collector package boundary; input adapters and parsing are future work."""
+"""Shared telemetry parsing for collector input adapters."""

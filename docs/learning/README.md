@@ -9,5 +9,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [02](02-seven-day-mvp-plan.md) | Workload planning, priorities, and acceptance evidence. |
 | [03](03-repository-organization.md) | Folder responsibilities, fixture formats, and team review. |
 | [04](04-repository-readiness.md) | Repository readiness, evidence boundaries, and the first implementation task. |
+| [05](05-telemetry-parser.md) | Strict JSON parsing, exact numeric values, and safe errors. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

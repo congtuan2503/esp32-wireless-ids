@@ -1,6 +1,6 @@
 # ESP32-WIDS — Overall Acceptance Checklist
 
-Last reviewed: **October 27, 2026**, Asia/Saigon; includes Week 1 Task 1.
+Last reviewed on **November 29, 2026**, Asia/Saigon, after Day 1 parser verification.
 
 Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
 
@@ -38,7 +38,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] D01 — Live Mode uses configurable serial settings and feeds the shared parser.
 - [ ] D02 — Replay Mode reads synthetic/sanitized JSONL without ESP32, COM4, or a running SIEM.
 - [ ] D03 — Both input modes feed the same validation/detection path.
-- [ ] D04 — Parser tests cover valid events, malformed JSON, truncated/empty lines, missing/invalid fields, and unsupported versions.
+- [x] D04 — Parser tests cover valid events, malformed JSON, truncated/empty lines, missing/invalid fields, and unsupported versions. [Day 1 verification](PROGRESS.md#day-1-shared-telemetry-parser).
 - [ ] D05 — File errors, serial disconnect/reconnect, invalid input, and clean shutdown have explicit behavior and relevant tests.
 - [ ] D06 — Python modules use type hints and explicit exception handling without silent data loss.
 - [ ] D07 — Replay ordering/time semantics are reproducible and verified.
@@ -74,4 +74,4 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepts architecture, schema contracts, and the documented privacy policy with synthetic examples. It does not accept collector/parser runtime behavior, a privacy-filter implementation, detection, hardware, SIEM, CI, or benchmarks. B01/B05/B06 remain unchecked because local SDK verification and/or runtime implementation/testing are incomplete. See the progress log for task-specific acceptance evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Live and Replay integration, privacy filtering, detection, hardware, SIEM, CI, and benchmarks require their own evidence. B01/B05/B06 remain unchecked while the SDK and runtime checks are pending. See the progress log for task-specific evidence.

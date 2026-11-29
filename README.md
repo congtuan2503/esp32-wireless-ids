@@ -6,7 +6,7 @@ Project window: **October 26–November 22, 2026**.
 
 ## Current status
 
-Week 1, Task 1 provides the repository layout, an ESP-IDF skeleton, Python package boundaries, versioned schemas, offline schema validation, synthetic fixtures, config templates, architecture, and threat model.
+The repository provides an ESP-IDF scaffold, versioned schemas, synthetic fixtures, configuration templates, architecture, and a threat model. The [shared telemetry parser](collector/README.md) now validates one complete record offline and reports safe error codes.
 
 No serial collector, replay runner, wireless capture, detection engine, alert writer, Wazuh integration, or GitHub Actions workflow is implemented yet. The empty firmware entry point does not initialize Wi-Fi. See [progress and test evidence](docs/PROGRESS.md).
 
@@ -32,12 +32,13 @@ This is the target flow. The [full architecture](docs/ARCHITECTURE.md) defines f
 .
 ├── firmware/            ESP-IDF project and sensor entry point
 │   └── main/            Application entry point and component registration
-├── collector/           Python live/replay inputs and shared validation boundary
+├── collector/           Shared telemetry parser and future live/replay adapters
 ├── detection/           Python detection and alert generation boundary
 ├── schemas/             Versioned JSON contracts and bundled validators
 ├── configs/             Tracked TOML templates and ignored local overrides
 ├── tests/               Automated checks and synthetic input data
 │   ├── contracts/       Schema, fixture, and configuration checks
+│   ├── unit/            Tests for the shared telemetry parser
 │   └── fixtures/        Examples grouped by data format
 │       ├── telemetry/   Bare sensor telemetry in JSON and JSONL
 │       ├── envelopes/   Host reception envelopes in JSONL

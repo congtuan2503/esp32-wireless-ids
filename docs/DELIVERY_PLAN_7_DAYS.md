@@ -4,9 +4,11 @@ Prepared on November 29, 2026 (Asia/Saigon). Day 1 is the first day you start wo
 
 **Workload estimate:** 30 focused hours over seven days for one person, including 1.5 hours of final buffer. This estimate assumes the existing schema tests continue to pass and a private Wazuh lab is already available when needed. Time to provision a new Wazuh lab or resolve hardware and SDK setup issues may require extra time.
 
+For the latest completed milestone, check results, and the next workload, start with the [session handoff in the progress log](PROGRESS.md#start-the-next-session-here).
+
 ## Starting point and target
 
-- Available now: ESP-IDF scaffold with an empty `app_main`, Python package boundaries, three versioned schemas, example TOML and synthetic fixtures. The 162 existing schema tests passed on November 29. No collector, capture, detector or Wazuh integration has been verified.
+- The starting scaffold included versioned schemas, example TOML, synthetic fixtures, and an ESP-IDF project. The progress log records verified changes after this starting point.
 - Deliver first: `Replay JSONL → shared parser and validation → Python detection → privacy-filtered JSON alert`. A clean replay must run without ESP32, serial or Wazuh.
 - Add `Live Serial → same parser and detection path` and `JSON alert → Wazuh Agent → private SIEM` in parallel branches of the design. Verify both independently. Full MVP acceptance requires evidence for each.
 - Limit detection to the existing `management_frame_burst` contract. Keep Linux on ESP32, interactive firmware CLI, multiple-channel coverage, extra detection rules and MQTT in the backlog.

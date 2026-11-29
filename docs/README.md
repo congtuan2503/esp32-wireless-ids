@@ -4,6 +4,7 @@ Use this index to find the current design, planned work, and evidence from compl
 
 | Need | Document |
 | --- | --- |
+| Resume work in a new session | [Latest verified milestone and next workload](PROGRESS.md#start-the-next-session-here) |
 | Understand how components exchange data | [Architecture and data contracts](ARCHITECTURE.md) |
 | Review trust boundaries and privacy | [Threat model](THREAT_MODEL.md) |
 | Plan work and check milestone scope | [Four-week roadmap](ROADMAP.md) and [seven-day delivery plan](DELIVERY_PLAN_7_DAYS.md) |

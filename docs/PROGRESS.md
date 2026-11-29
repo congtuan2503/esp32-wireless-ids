@@ -5,7 +5,30 @@ Last updated: **November 29, 2026**, Asia/Saigon.
 
 ## Current status
 
-**Week 1 Task 1 bootstrap and architecture complete.** The workspace now has an ESP-IDF skeleton, Python package boundaries, versioned data contracts, schema validation helpers/tests, configuration templates, and architecture/threat-model documentation. Live collection, replay execution, wireless capture, detection, persistence, Wazuh integration, and CI are not implemented. See [Initial Git baseline](#initial-git-baseline) for the repository snapshot.
+**Day 1 shared telemetry parser complete.** The workspace has an ESP-IDF scaffold, Python parser for one telemetry record, versioned data contracts, schema validation helpers, tests, configuration templates, and project documentation. Live collection, Replay Mode, wireless capture, detection, persistence, Wazuh integration, and CI are planned. See [Day 1 verification](#day-1-shared-telemetry-parser) for parser results and [Initial Git baseline](#initial-git-baseline) for the repository snapshot.
+
+## Start the next session here
+
+**Next workload: Day 2 · Offline Replay and clocks (4 h estimated).** Select the next workload from repository evidence. Project day numbers describe milestone order and can span different calendar dates.
+
+1. Read the [repository instructions](../AGENTS.md) and check `git status --short --branch` plus `git log -1 --oneline` from the repository root. The working tree can contain changes beyond the latest commit.
+2. Verify the [Day 1 baseline](#day-1-shared-telemetry-parser) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest handoff check on November 29, 2026, passed all 197 Python tests. D04 has evidence. D02 and D07 remain open for Replay.
+3. Open the [verified parser and planned Replay workflow](ARCHITECTURE.md#verified-parser-and-planned-replay) and the [Day 2 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria). Review the [Replay configuration template](../configs/replay.example.toml) and the telemetry and envelope fixtures linked in the architecture.
+
+For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### Day 2 exit evidence
+
+| Check to run after implementation | Expected evidence |
+| --- | --- |
+| Bare `telemetry_jsonl` | The two synthetic records are accepted in file order and wrapped with predictable import UTC from an injected clock. Sensor `uptime_ms` is preserved. |
+| Recorded `received_event_jsonl` | The stored `received_at` is preserved. The complete envelope and its nested telemetry pass the v1 contracts. |
+| Bad record and file error | A malformed line reports a safe reason and line number, then Replay processes the next valid line. Failure to open or read the file is reported to the caller. |
+| Default privacy | With `persist_identifiers = false`, Replay processes records in memory and does not create a raw telemetry output file, even if `collector.output_path` is present. |
+
+These are pending acceptance checks. The current baseline verifies the single-record parser. At the end of each session, update this checkpoint with the latest verified milestone, relevant commands and the next pending workload.
+
+Handoff verification passed on November 29, 2026, Asia/Saigon. The existing 197-test suite passed, both bare fixture records passed through the parser, and the recorded envelope passed schema validation. The Mermaid source, local Markdown links, and acceptance states were checked. Replay runtime checks remain pending.
 
 ## Initial repository inspection
 
@@ -255,6 +278,30 @@ GitHub's repository README endpoint returned `.github/README.md` before the chan
 Local checks passed for the selection order, the preserved guide, all 138 relative Markdown links, and the existing 163 pytest tests. Firmware, hardware and Wazuh checks were not run for this documentation change.
 
 From the repository root in Windows PowerShell, `Test-Path -LiteralPath .\.github\OVERVIEW.md` checks the guide path. The GitHub repository README endpoint reports the selected path in its `path` property.
+
+## Day 1 shared telemetry parser
+
+Date: November 29, 2026, Asia/Saigon.
+
+Implemented [`parse_telemetry`](../collector/parser.py) for one complete UTF-8 JSON record. It rejects duplicate keys and non-finite literals during decoding, validates the decoded value against the existing telemetry v1 schema, and exposes safe error codes through `TelemetryParseError.code`. Exact decimal decoding accepts integer-valued literals without rounding fractional values into integers.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Existing test baseline | PASS | 163 tests passed before implementation. |
+| Parser unit tests | PASS | 34 tests cover valid input, malformed and truncated JSON, UTF-8 errors, duplicate keys, non-finite literals, invalid schema and version, exact numeric values, and clean error messages and logs. |
+| Full Python suite | PASS | 197 tests passed in the project virtual environment on Python 3.14.2. |
+| Direct parser smoke check | PASS | Valid telemetry parsed. Invalid fixture, truncated JSON, duplicate key, non-finite literal, and invalid UTF-8 each produced the expected safe code. |
+| Dependency check | PASS | `pip check` reported no broken requirements. |
+| Live, Replay, firmware and Wazuh | NOT RUN | This task validates one offline record through the shared parser. Adapter integration and hardware work have separate milestones. |
+
+From the repository root in Windows PowerShell:
+
+```powershell
+& .\.venv\Scripts\python.exe -m pytest tests/unit/test_parser.py -q
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+Acceptance item D04 is supported by the focused suite. Next task: call the shared parser from the offline Replay adapter and implement the agreed `received_at` semantics. See the [Vietnamese learning note](learning/05-telemetry-parser.md).
 
 ## Updating this record
 
