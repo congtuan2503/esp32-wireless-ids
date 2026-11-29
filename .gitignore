@@ -1,0 +1,36 @@
+# Python and local tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.tmp/
+.coverage
+htmlcov/
+
+# ESP-IDF generated output and local SDK configuration
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+
+# Sensitive/local material: only synthetic fixtures belong in Git
+.env
+.env.*
+!.env.example
+configs/*.local.toml
+data/
+logs/
+captures/
+*.pcap
+*.pcapng
+*.log
+*.pem
+*.key
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

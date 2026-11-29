@@ -1,0 +1,20 @@
+# Design template only. Paths are resolved relative to the repository root.
+[collector]
+mode = "replay"
+sensor_id = "lab-sensor-01"
+output_path = "data/replayed-events.jsonl"
+max_line_bytes = 4096
+
+[replay]
+input_path = "tests/fixtures/telemetry/telemetry.valid.jsonl"
+input_format = "telemetry_jsonl"
+clock = "sensor_uptime"
+pace = "as_fast_as_possible"
+ordering = "file"
+
+[alerts]
+output_path = "logs/replayed-security-alerts.jsonl"
+
+[privacy]
+persist_identifiers = false
+capture_payload = false

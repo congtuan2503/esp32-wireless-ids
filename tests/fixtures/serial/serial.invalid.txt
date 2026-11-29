@@ -1,0 +1,2 @@
+I (20) boot: this is not telemetry
+WIDS:{"schema_version":"1.0"

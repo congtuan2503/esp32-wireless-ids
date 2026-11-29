@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:esp32-wids:schema:telemetry:1.0",
+  "title": "ESP32-WIDS telemetry 1.0",
+  "description": "Metadata only. WIDS: is a serial framing prefix, not part of this JSON object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "sensor_id", "uptime_ms", "channel", "rssi", "frame_subtype", "src_mac", "dst_mac", "bssid"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "sensor_id": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", "not": {"pattern": "[\\r\\n]"}},
+    "uptime_ms": {
+      "type": "integer", "minimum": 0, "maximum": 9007199254740991,
+      "description": "Monotonic milliseconds since sensor boot, never Unix epoch time. Use a 64-bit counter; reset on reboot."
+    },
+    "channel": {"type": "integer", "minimum": 1, "maximum": 14},
+    "rssi": {"type": "integer", "minimum": -127, "maximum": 0, "description": "Received signal strength in dBm."},
+    "frame_subtype": {
+      "type": "string",
+      "enum": ["association_request", "association_response", "reassociation_request", "reassociation_response", "probe_request", "probe_response", "beacon", "disassociation", "authentication", "deauthentication", "action"]
+    },
+    "src_mac": {"$ref": "#/$defs/mac"},
+    "dst_mac": {"$ref": "#/$defs/mac"},
+    "bssid": {
+      "anyOf": [{"$ref": "#/$defs/mac"}, {"type": "null"}],
+      "description": "Explicit null only when a BSSID is not semantically applicable; never invent one."
+    }
+  },
+  "$defs": {
+    "mac": {"type": "string", "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$", "minLength": 17, "maxLength": 17}
+  }
+}

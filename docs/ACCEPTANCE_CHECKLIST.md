@@ -1,0 +1,77 @@
+# ESP32-WIDS — Overall Acceptance Checklist
+
+Last reviewed: **October 27, 2026**, Asia/Saigon; includes Week 1 Task 1.
+
+Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
+
+## A — Documentation foundation
+
+- [x] A01 — Initial directory contents and Git state are recorded.
+- [x] A02 — `AGENTS.md` contains the durable language, safety, scope, engineering, workflow, and teaching requirements.
+- [x] A03 — A four-week roadmap covers October 26–November 22, 2026 with milestone exit criteria.
+- [x] A04 — Progress records distinguish verified results from unrun checks and proposed work.
+- [x] A05 — An overall acceptance checklist exists with evidence rules.
+- [x] A06 — `docs/learning/` includes an initial Vietnamese explanation, example, and at least three interview questions.
+
+## B — Environment, architecture, and contracts
+
+- [ ] B01 — Actual ESP-IDF/Python/tool versions and reproducible Windows setup commands are documented.
+- [ ] B02 — ESP32 target, serial device, authorized lab scope, and suitable external antenna are confirmed before RF testing.
+- [x] B03 — Architecture documents separate sensor, input adapters, parser, detection, alert output, and SIEM integration.
+- [x] B04 — Versioned telemetry and alert schemas define required fields, types, bounds, and unsupported-version behavior.
+- [ ] B05 — Timestamp units, clock origins, sensor restart, replay timing, and out-of-order-event policy are documented and tested where implemented.
+- [ ] B06 — Ports, paths, thresholds, and detection parameters are configurable; no secrets or machine-specific paths are hard-coded.
+- [x] B07 — MAC/BSSID sanitization and handling of any retained network identifiers are documented with privacy-safe examples.
+
+## C — ESP32 passive sensor
+
+- [ ] C01 — Firmware builds for the verified ESP32 target with the installed compatible ESP-IDF API.
+- [ ] C02 — Firmware performs only passive management-frame observation; no attack transmission or packet injection is implemented.
+- [ ] C03 — Only required metadata is emitted; credentials and user payloads are not collected or serialized.
+- [ ] C04 — Capture, buffering, and serialization responsibilities are separated; truncation and drop behavior are documented and checked.
+- [ ] C05 — Serial telemetry is valid versioned JSONL and distinguishable from device diagnostics.
+- [ ] C06 — Channel strategy, coverage gaps, and sensor limitations are documented.
+- [ ] C07 — An antenna-authorized hardware run demonstrates actual telemetry with recorded, sanitized evidence.
+
+## D — Collector and Replay Mode
+
+- [ ] D01 — Live Mode uses configurable serial settings and feeds the shared parser.
+- [ ] D02 — Replay Mode reads synthetic/sanitized JSONL without ESP32, COM4, or a running SIEM.
+- [ ] D03 — Both input modes feed the same validation/detection path.
+- [ ] D04 — Parser tests cover valid events, malformed JSON, truncated/empty lines, missing/invalid fields, and unsupported versions.
+- [ ] D05 — File errors, serial disconnect/reconnect, invalid input, and clean shutdown have explicit behavior and relevant tests.
+- [ ] D06 — Python modules use type hints and explicit exception handling without silent data loss.
+- [ ] D07 — Replay ordering/time semantics are reproducible and verified.
+
+## E — Detection and JSON alerts
+
+- [ ] E01 — Agreed MVP burst rules operate on management-frame metadata and are documented as suspicious indicators.
+- [ ] E02 — Every detection threshold and parameter is configurable and validated.
+- [ ] E03 — Tests cover benign activity, synthetic bursts, threshold/window boundaries, event grouping, and repeated events.
+- [ ] E04 — Suppression/cooldown behavior is defined and tested to control duplicate alerts.
+- [ ] E05 — Alerts validate against the agreed schema and include rule identity, severity, timing, and explainable evidence.
+- [ ] E06 — Known false positives, visibility limits, and the distinction between anomaly and confirmed attack are documented.
+- [ ] E07 — Published alert samples and test fixtures contain only synthetic or properly sanitized identifiers.
+
+## F — Wazuh and SOC workflow
+
+- [ ] F01 — Wazuh Agent and manager responsibilities, deployment locations, and JSON log collection are documented.
+- [ ] F02 — Decoder/rule configuration maps the agreed alert format to useful SIEM fields and severity.
+- [ ] F03 — A synthetic end-to-end replay alert is visible in Wazuh with sanitized evidence of ingestion and field mapping.
+- [ ] F04 — A SOC workflow explains alert discovery, triage, evidence review, false-positive handling, and escalation criteria.
+- [ ] F05 — Dashboard evidence is sanitized, credentials are protected, and the dashboard is not publicly exposed.
+- [ ] F06 — Agent interruption, ingestion failure, and recovery procedures are documented and validated where feasible.
+
+## G — Tests, CI, and delivery
+
+- [ ] G01 — Parser, detection, and error-case pytest suites pass with recorded commands and results.
+- [ ] G02 — Automated CI checks run on the repository without ESP32, secrets, or a live SIEM; results are traceable to a commit/run.
+- [ ] G03 — End-to-end replay results are reproducible from documented Windows commands and safe fixtures.
+- [ ] G04 — Live validation is separately evidenced; an offline-only demonstration is not presented as live acceptance.
+- [ ] G05 — Performance targets are agreed before benchmarking; reported results include workloads, environment, measurement method, and limits.
+- [ ] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration.
+- [ ] G07 — Vietnamese learning notes include concepts, design reasoning, flow, example, and at least three interview questions per task.
+- [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
+- [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
+
+Week 1 Task 1 accepts architecture, schema contracts, and the documented privacy policy with synthetic examples. It does not accept collector/parser runtime behavior, a privacy-filter implementation, detection, hardware, SIEM, CI, or benchmarks. B01/B05/B06 remain unchecked because local SDK verification and/or runtime implementation/testing are incomplete. See the progress log for task-specific acceptance evidence.

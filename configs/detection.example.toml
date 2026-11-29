@@ -1,0 +1,11 @@
+# Illustrative parameters, not a calibrated or implemented detection rule.
+[management_frame_burst]
+enabled = true
+rule_id = "WIDS-MGMT-BURST"
+event_type = "management_frame_burst"
+subtypes = ["deauthentication", "disassociation"]
+threshold = 20
+window_ms = 10000
+cooldown_ms = 30000
+group_by = ["sensor_id", "bssid", "frame_subtype"]
+severity = "medium"

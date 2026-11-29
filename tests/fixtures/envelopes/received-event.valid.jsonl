@@ -1,0 +1,1 @@
+{"schema_version":"1.0","received_at":"2026-10-27T02:00:00.000Z","telemetry":{"schema_version":"1.0","sensor_id":"lab-sensor-01","uptime_ms":1200,"channel":6,"rssi":-47,"frame_subtype":"deauthentication","src_mac":"02:00:00:00:00:01","dst_mac":"ff:ff:ff:ff:ff:ff","bssid":"02:00:00:00:00:01"}}

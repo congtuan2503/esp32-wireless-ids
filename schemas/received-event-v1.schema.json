@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:esp32-wids:schema:received-event:1.0",
+  "title": "ESP32-WIDS host received-event envelope 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "received_at", "telemetry"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "received_at": {
+      "type": "string", "format": "date-time",
+      "minLength": 24, "maxLength": 24,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+      "description": "Host reception timestamp. Never derived from uptime_ms. Preserve this value when replaying recorded envelopes."
+    },
+    "telemetry": {"$ref": "urn:esp32-wids:schema:telemetry:1.0"}
+  }
+}

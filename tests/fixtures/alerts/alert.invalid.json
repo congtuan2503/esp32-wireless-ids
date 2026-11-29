@@ -1,0 +1,10 @@
+{
+  "project": "ESP32-WIDS",
+  "schema_version": "1.0",
+  "rule_id": "WIDS-MGMT-BURST",
+  "event_type": "management_frame_burst",
+  "sensor_id": "lab-sensor-01",
+  "severity": "urgent",
+  "timestamp": "2026-10-27T09:00:00.000+07:00",
+  "evidence": {}
+}

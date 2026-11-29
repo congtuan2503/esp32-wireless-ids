@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:esp32-wids:schema:security-alert:1.0",
+  "title": "ESP32-WIDS security alert 1.0",
+  "description": "Initial management-frame-burst alert contract. This schema does not implement a detection rule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["project", "schema_version", "rule_id", "event_type", "sensor_id", "severity", "timestamp", "evidence"],
+  "properties": {
+    "project": {"type": "string", "const": "ESP32-WIDS"},
+    "schema_version": {"type": "string", "const": "1.0"},
+    "rule_id": {"type": "string", "minLength": 6, "maxLength": 53, "pattern": "^WIDS-[A-Z0-9_-]{1,48}$", "not": {"pattern": "[\\r\\n]"}},
+    "event_type": {"type": "string", "enum": ["management_frame_burst"]},
+    "sensor_id": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", "not": {"pattern": "[\\r\\n]"}},
+    "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+    "timestamp": {"$ref": "#/$defs/utcTimestamp"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_subtype", "event_count", "threshold", "window_ms", "bssid"],
+      "properties": {
+        "frame_subtype": {"type": "string", "enum": ["deauthentication", "disassociation"]},
+        "event_count": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "threshold": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window_ms": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "bssid": {"anyOf": [{"type": "string", "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$", "minLength": 17, "maxLength": 17}, {"type": "null"}]}
+      }
+    }
+  },
+  "$defs": {
+    "utcTimestamp": {
+      "type": "string",
+      "minLength": 24,
+      "maxLength": 24,
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+      "description": "Host alert creation time, UTC with exactly millisecond precision and Z suffix."
+    }
+  }
+}

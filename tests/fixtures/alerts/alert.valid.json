@@ -1,0 +1,16 @@
+{
+  "project": "ESP32-WIDS",
+  "schema_version": "1.0",
+  "rule_id": "WIDS-MGMT-BURST",
+  "event_type": "management_frame_burst",
+  "sensor_id": "lab-sensor-01",
+  "severity": "medium",
+  "timestamp": "2026-10-27T02:00:00.000Z",
+  "evidence": {
+    "frame_subtype": "deauthentication",
+    "event_count": 25,
+    "threshold": 20,
+    "window_ms": 10000,
+    "bssid": "02:00:00:00:00:01"
+  }
+}

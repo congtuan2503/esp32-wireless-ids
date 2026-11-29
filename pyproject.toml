@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "esp32-wids"
+version = "0.1.0"
+description = "Metadata-only passive wireless IDS: project bootstrap and data contracts"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "jsonschema[format-nongpl]>=4.23,<5",
+    "referencing>=0.35,<1",
+]
+
+[project.optional-dependencies]
+live = ["pyserial>=3.5,<4"]
+dev = ["pytest>=8.3,<10"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["collector", "detection", "schemas"]
+namespaces = false
+
+[tool.setuptools.package-data]
+schemas = ["*.schema.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
