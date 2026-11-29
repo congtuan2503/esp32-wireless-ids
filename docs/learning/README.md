@@ -10,5 +10,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [03](03-repository-organization.md) | Folder responsibilities, fixture formats, and team review. |
 | [04](04-repository-readiness.md) | Repository readiness, evidence boundaries, and the first implementation task. |
 | [05](05-telemetry-parser.md) | Strict JSON parsing, exact numeric values, and safe errors. |
+| [06](06-esp-idf-scaffold-build.md) | Evidence for an ESP-IDF build, flash size, and the UART smoke test. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

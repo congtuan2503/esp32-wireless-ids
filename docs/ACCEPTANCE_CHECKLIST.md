@@ -1,6 +1,6 @@
 # ESP32-WIDS — Overall Acceptance Checklist
 
-Last reviewed on **November 29, 2026**, Asia/Saigon, after Day 1 parser verification.
+Last reviewed on **November 29, 2026**, Asia/Saigon, after Day 1 parser verification, the ESP-IDF scaffold build, and the physical UART smoke test.
 
 Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
 
@@ -15,7 +15,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 
 ## B — Environment, architecture, and contracts
 
-- [ ] B01 — Actual ESP-IDF/Python/tool versions and reproducible Windows setup commands are documented.
+- [x] B01 — Actual ESP-IDF/Python/tool versions and reproducible Windows setup commands are documented. [Scaffold build evidence](PROGRESS.md#esp-idf-and-esp32-scaffold-build).
 - [ ] B02 — ESP32 target, serial device, authorized lab scope, and suitable external antenna are confirmed before RF testing.
 - [x] B03 — Architecture documents separate sensor, input adapters, parser, detection, alert output, and SIEM integration.
 - [x] B04 — Versioned telemetry and alert schemas define required fields, types, bounds, and unsupported-version behavior.
@@ -74,4 +74,6 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Live and Replay integration, privacy filtering, detection, hardware, SIEM, CI, and benchmarks require their own evidence. B01/B05/B06 remain unchecked while the SDK and runtime checks are pending. See the progress log for task-specific evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. The recorded SDK setup and scaffold build support B01. Live and Replay integration, privacy filtering, detection, passive sensor firmware, hardware, SIEM, CI, and benchmarks require their own evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+
+The [UART-only smoke test](PROGRESS.md#uart-only-smoke-test) passed on the physical board using a synthetic record. C05, C07, and D01 retain their passive sensor and Live adapter acceptance criteria.

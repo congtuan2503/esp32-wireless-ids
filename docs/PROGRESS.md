@@ -30,6 +30,10 @@ These are pending acceptance checks. The current baseline verifies the single-re
 
 Handoff verification passed on November 29, 2026, Asia/Saigon. The existing 197-test suite passed, both bare fixture records passed through the parser, and the recorded envelope passed schema validation. The Mermaid source, local Markdown links, and acceptance states were checked. Replay runtime checks remain pending.
 
+Parallel hardware preparation verified COM4, 4 MB of SPI flash on the board, and an ESP-IDF v6.1.1 build of the empty firmware scaffold with a matching 4 MB configuration. See the [scaffold build evidence](#esp-idf-and-esp32-scaffold-build) for the next UART-only check.
+
+The local [UART-only smoke test](#uart-only-smoke-test) passed on the physical board through COM4. The user observed `uptime_ms=43027` in the parser check. Actual Wi-Fi telemetry and Live Mode are separate milestones.
+
 ## Initial repository inspection
 
 Inspected the current workspace on October 27, 2026:
@@ -302,6 +306,51 @@ From the repository root in Windows PowerShell:
 ```
 
 Acceptance item D04 is supported by the focused suite. Next task: call the shared parser from the offline Replay adapter and implement the agreed `received_at` semantics. See the [Vietnamese learning note](learning/05-telemetry-parser.md).
+
+## ESP-IDF and ESP32 scaffold build
+
+Date: November 29, 2026, Asia/Saigon.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Windows USB serial enumeration | PASS | PySerial 3.5 listed `COM4`. This is the detected port for the session and is configurable. |
+| Host and SDK versions | PASS | The user ran `idf.py --version` in the ESP-IDF terminal and obtained **v6.1.1**. Local checks confirmed Python **3.14.2** and Git **2.52.0.windows.1**. The [firmware guide](../firmware/README.md) documents Windows setup and reproduction. |
+| ESP32 scaffold build | PASS | The user's `idf.py -DIDF_TARGET=esp32 build` output ended in `Project build complete`. The local `firmware/build/esp32_wids.bin` is **142,112 bytes**. Generated build metadata confirms target `esp32` and configured SPI flash size **2 MB**. |
+| Chip and SPI flash identification | PASS | The user entered Download Mode with BOOT and EN after an automatic reset returned `0x13`. esptool **v5.7.0** reported **ESP32-D0WD-V3 (rev v3.0)** and **4 MB** on COM4. The board's MAC is omitted from the project evidence. |
+| ESP32 scaffold rebuild with 4 MB | PASS | The initial automated attempt failed at the Xtensa compiler query. A retry using ESP-IDF v6.1.1 completed. Both the generated config and flasher arguments report **4 MB**, and `esp32_wids.bin` is **142,112 bytes**. The per-machine `sdkconfig` and build artifacts are Git-ignored. |
+| Runtime UART from the isolated smoke image | PASS | The user verified one synthetic record through COM4 and the shared parser. See [UART-only smoke test](#uart-only-smoke-test). |
+| Actual Wi-Fi telemetry and Live Mode | NOT RUN | The smoke app exercises USB–UART with synthetic telemetry. RF testing requires a suitable antenna and authorized lab scope, and Live Mode requires its adapter. |
+
+B01 now has environment evidence. The board identification verifies the chip and flash size. The isolated UART smoke verifies the hardware transport. C01 and C07 require evidence from the passive sensor firmware. A suitable antenna and authorized lab scope still need confirmation before RF testing. The next software workload is Day 2 Replay. See the [Vietnamese build note](learning/06-esp-idf-scaffold-build.md).
+
+## UART-only smoke test
+
+Date: November 29, 2026, Asia/Saigon.
+
+The local, Git-ignored `.tmp/uart-smoke` project emits one `WIDS:{JSON}` record per second over UART0 at 115200 baud. The values representing a wireless observation are synthetic and the uptime comes from the board timer. The host helper reads a complete prefixed line and passes its JSON to `collector.parser.parse_telemetry`.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Isolated UART smoke build | PASS | ESP-IDF v6.1.1 built `esp32_wids_uart_smoke.bin` (125,600 bytes). Generated metadata confirmed ESP32 target, 4 MB flash, UART0 at 115200 baud, manual bootloader reset, and no `esp_wifi` build component. |
+| Wire format and simulated serial | PASS | The JSON generated from the firmware format string passed telemetry v1 validation. A mocked serial stream exercised a diagnostic line followed by a valid record and an invalid `WIDS:` line. The existing 197 Python tests passed. |
+| Physical UART parser check | PASS | The user ran `verify_uart.py --port COM4` on Windows and observed `PASS: UART smoke record accepted on COM4, uptime_ms=43027`. This is runtime evidence from the user's board. |
+
+Flashing replaces the board's existing application firmware. In an ESP-IDF terminal opened at the repository root, enter the local project. Enter Download Mode manually by holding BOOT, pressing and releasing EN, then releasing BOOT. This project's flash settings preserve the manual bootloader sequence. Then run:
+
+```powershell
+$port = 'COM4'
+Set-Location -LiteralPath .\.tmp\uart-smoke
+idf.py -p $port flash
+```
+
+After successful flashing, press EN once with BOOT released to start the UART application. In a separate PowerShell at the repository root, use the project Python environment and close any existing serial monitor first:
+
+```powershell
+$port = 'COM4'
+& .\.venv\Scripts\python.exe .\.tmp\uart-smoke\verify_uart.py --port $port
+```
+
+The observed result confirms the physical ESP32 → COM4 → Python → parser path for one synthetic record. The smoke check leaves C05, C07, and D01 open for the passive sensor and Live adapter milestones.
 
 ## Updating this record
 
