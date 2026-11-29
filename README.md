@@ -54,7 +54,7 @@ This is the target flow. The [full architecture](docs/ARCHITECTURE.md) defines f
     └── workflows/       GitHub Actions workflows and CI guidance
 ```
 
-Each maintained directory has a `README.md` covering its purpose, current contents, and where related changes belong. Start with the closest folder README when taking on a task.
+Each maintained directory has a guide covering its purpose, current contents, and where related changes belong. Start with the guide closest to the files you are changing. The GitHub configuration guide is named `OVERVIEW.md` so the repository home page displays this root README.
 
 Local tooling creates ignored directories such as `.venv/` for Python, `build/` for build output, `.pytest_cache/` for test metadata, and `.tmp/` for temporary files. Local data, logs, and captures also belong in ignored paths.
 
@@ -63,7 +63,7 @@ Local tooling creates ignored directories such as `.venv/` for Python, `build/` 
 | Embedded sensor | [Firmware](firmware/README.md) | Collector and contract reviewers when serial framing or telemetry changes. |
 | Input and detection | [Collector](collector/README.md) and [Detection](detection/README.md) | The other Python area when shared validation, timing, or alert output changes. |
 | Data contracts | [Schemas](schemas/README.md) and [Tests](tests/README.md) | Producers and consumers affected by schema changes. Update the matching fixture group and contract checks. |
-| Configuration and tooling | [Configs](configs/README.md), [Scripts](scripts/README.md), and [GitHub](.github/README.md) | The component that reads the settings or runs the check. |
+| Configuration and tooling | [Configs](configs/README.md), [Scripts](scripts/README.md), and [GitHub](.github/OVERVIEW.md) | The component that reads the settings or runs the check. |
 | SOC integration | [Wazuh](wazuh/README.md) and [SOC playbooks](docs/playbooks/README.md) | Detection and SOC reviewers when alert fields, rules, or triage change. |
 | Project records | [Docs index](docs/README.md) | The applicable checklist and progress entry when recording verification. |
 

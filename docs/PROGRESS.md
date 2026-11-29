@@ -246,6 +246,16 @@ The initial snapshot includes the firmware scaffold, Python package boundaries, 
 
 From the repository root in Windows PowerShell, use `git log -1 --oneline` to see the current commit, `git status --short --branch` to inspect local changes, and `git remote` to list configured remotes. Proposed next task: implement the Day 1 shared parser.
 
+## GitHub home page README selection
+
+Date: November 29, 2026, Asia/Saigon.
+
+GitHub's repository README endpoint returned `.github/README.md` before the change. GitHub gives this location priority over `README.md` at the repository root. Renamed the GitHub configuration guide to [`.github/OVERVIEW.md`](../.github/OVERVIEW.md) and updated the root README link. The root README remains the project introduction. [GitHub README selection](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+
+Local checks passed for the selection order, the preserved guide, all 138 relative Markdown links, and the existing 163 pytest tests. Firmware, hardware and Wazuh checks were not run for this documentation change.
+
+From the repository root in Windows PowerShell, `Test-Path -LiteralPath .\.github\OVERVIEW.md` checks the guide path. The GitHub repository README endpoint reports the selected path in its `path` property.
+
 ## Updating this record
 
 For every subsequent task, record the date, requested scope, files changed, actual commands/checks and their PASS/FAIL/SKIPPED/NOT RUN results, evidence locations, unresolved issues, and proposed next task. Keep real MAC/BSSID, credentials, and sensitive captures out of evidence committed to the repository.
