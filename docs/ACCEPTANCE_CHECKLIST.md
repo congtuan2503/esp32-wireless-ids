@@ -36,12 +36,12 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 ## D — Collector and Replay Mode
 
 - [ ] D01 — Live Mode uses configurable serial settings and feeds the shared parser.
-- [ ] D02 — Replay Mode reads synthetic/sanitized JSONL without ESP32, COM4, or a running SIEM.
+- [x] D02 — Replay Mode reads synthetic/sanitized JSONL without ESP32, COM4, or a running SIEM. [Day 2 fixture runs](PROGRESS.md#day-2-replay-acceptance).
 - [ ] D03 — Both input modes feed the same validation/detection path.
 - [x] D04 — Parser tests cover valid events, malformed JSON, truncated/empty lines, missing/invalid fields, and unsupported versions. [Day 1 verification](PROGRESS.md#day-1-shared-telemetry-parser).
 - [ ] D05 — File errors, serial disconnect/reconnect, invalid input, and clean shutdown have explicit behavior and relevant tests.
 - [ ] D06 — Python modules use type hints and explicit exception handling without silent data loss.
-- [ ] D07 — Replay ordering/time semantics are reproducible and verified.
+- [x] D07 — Replay ordering/time semantics are reproducible and verified. [Day 2 ordering and clock checks](PROGRESS.md#day-2-replay-acceptance).
 
 ## E — Detection and JSON alerts
 
@@ -74,6 +74,6 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. The recorded SDK setup and scaffold build support B01. Live and Replay integration, privacy filtering, detection, passive sensor firmware, hardware, SIEM, CI, and benchmarks require their own evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. The recorded SDK setup and scaffold build support B01. Live/Replay parity, privacy filtering for alerts, detection, passive sensor firmware, hardware, SIEM, CI, and benchmarks require their own evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
 
 The [UART-only smoke test](PROGRESS.md#uart-only-smoke-test) passed on the physical board using a synthetic record. C05, C07, and D01 retain their passive sensor and Live adapter acceptance criteria.

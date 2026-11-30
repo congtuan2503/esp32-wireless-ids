@@ -6,9 +6,9 @@ Project window: **October 26–November 22, 2026**.
 
 ## Current status
 
-The repository provides an ESP-IDF scaffold, versioned schemas, synthetic fixtures, configuration templates, architecture, and a threat model. The [shared telemetry parser](collector/README.md) now validates one complete record offline and reports safe error codes.
+The repository provides an ESP-IDF scaffold, versioned schemas, synthetic fixtures, configuration templates, architecture, and a threat model. The offline Replay runner validates bare telemetry and recorded envelopes. It assigns UTC import time to bare telemetry and preserves timestamps in recorded envelopes. [Offline Replay](collector/README.md#offline-replay)
 
-No serial collector, replay runner, wireless capture, detection engine, alert writer, Wazuh integration, or GitHub Actions workflow is implemented yet. The empty firmware entry point does not initialize Wi-Fi. See [progress and test evidence](docs/PROGRESS.md).
+Replay reports and skips invalid records, then continues in file order. The serial collector, wireless capture, detection, alert writing, Wazuh, and GitHub Actions are planned. The firmware remains at the scaffold stage. See [progress and test evidence](docs/PROGRESS.md).
 
 ## Architecture
 
@@ -32,13 +32,13 @@ This is the target flow. The [full architecture](docs/ARCHITECTURE.md) defines f
 .
 ├── firmware/            ESP-IDF project and sensor entry point
 │   └── main/            Application entry point and component registration
-├── collector/           Shared telemetry parser and future live/replay adapters
+├── collector/           Shared parsing and offline Replay for both JSONL formats
 ├── detection/           Python detection and alert generation boundary
 ├── schemas/             Versioned JSON contracts and bundled validators
 ├── configs/             Tracked TOML templates and ignored local overrides
 ├── tests/               Automated checks and synthetic input data
 │   ├── contracts/       Schema, fixture, and configuration checks
-│   ├── unit/            Tests for the shared telemetry parser
+│   ├── unit/            Tests for the telemetry parser and Replay
 │   └── fixtures/        Examples grouped by data format
 │       ├── telemetry/   Bare sensor telemetry in JSON and JSONL
 │       ├── envelopes/   Host reception envelopes in JSONL
@@ -101,7 +101,7 @@ If script execution is restricted, use the direct Python test command above. The
 ## Contracts and examples
 
 - Firmware serial record: `WIDS:{JSON}` followed by a newline; debug lines without that exact prefix are ignored by the planned collector.
-- Replay `telemetry_jsonl`: one bare telemetry object per line, without `WIDS:`. Recorded-envelope and serial-text replay formats are explicitly selectable in the design.
+- Replay uses explicit `telemetry_jsonl` or `received_event_jsonl` input. Each line contains one JSON object. The separate `serial_text` format is reserved for later work.
 - `uptime_ms` is milliseconds since ESP32 boot, **not Unix time**. Python will add UTC `received_at` to a separate [host envelope](schemas/received-event-v1.schema.json).
 - [Telemetry schema](schemas/telemetry-v1.schema.json) and [alert schema](schemas/security-alert-v1.schema.json) reject extra fields and unsupported versions. Format checking is enabled by the bundled validator.
 - [Fixture descriptions](tests/fixtures/README.md) identify which examples intentionally fail validation. All published fixture addresses are synthetic.

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from collector.parser import ParseErrorCode, TelemetryParseError, parse_telemetry
+from collector.parser import ParseErrorCode, TelemetryParseError, parse_received_event, parse_telemetry
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "telemetry"
 
@@ -123,3 +123,41 @@ def test_error_and_logs_do_not_include_record(
     assert "secret-fixture-marker" not in "".join(traceback.format_exception(caught.value))
     assert not caplog.records
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.fixture
+def recorded_envelope() -> bytes:
+    fixture = FIXTURES.parent / "envelopes" / "received-event.valid.jsonl"
+    return json.dumps(json.loads(fixture.read_bytes())).encode("utf-8")
+
+
+def test_received_event_accepts_integer_valued_nested_uptime(recorded_envelope: bytes) -> None:
+    assert b'"uptime_ms": 1200' in recorded_envelope
+    record = recorded_envelope.replace(b'"uptime_ms": 1200', b'"uptime_ms": 1200.0', 1)
+
+    event = parse_received_event(record)
+
+    assert event == json.loads(recorded_envelope)
+    assert type(event["telemetry"]["uptime_ms"]) is int
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement", "code"),
+    [
+        (b'"received_at":', b'"received_at": null, "received_at":', "duplicate_key"),
+        (b'"uptime_ms":', b'"uptime_ms": 0, "uptime_ms":', "duplicate_key"),
+        (b'"uptime_ms": 1200', b'"uptime_ms": NaN', "non_finite_number"),
+        (b'"uptime_ms": 1200', b'"uptime_ms": 1200.0000000000000001', "schema_invalid"),
+        (b'"telemetry": {', b'"telemetry": {"payload": null, ', "schema_invalid"),
+        (b"2026-10-27T02:00:00.000Z", b"2026-02-30T02:00:00.000Z", "schema_invalid"),
+        (b"2026-10-27T02:00:00.000Z", b"2026-10-27T02:00:00+00:00", "schema_invalid"),
+    ],
+)
+def test_received_event_checks_strict_json_and_both_schema_levels(
+    recorded_envelope: bytes, original: bytes, replacement: bytes, code: ParseErrorCode
+) -> None:
+    assert original in recorded_envelope
+    record = recorded_envelope.replace(original, replacement, 1)
+
+    with pytest.raises(TelemetryParseError, match=f"^{code}$"):
+        parse_received_event(record)

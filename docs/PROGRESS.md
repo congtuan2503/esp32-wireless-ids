@@ -1,38 +1,200 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **November 29, 2026**, Asia/Saigon.
+Last updated: **November 30, 2026**, Asia/Saigon.
 
 ## Current status
 
-**Day 1 shared telemetry parser complete.** The workspace has an ESP-IDF scaffold, Python parser for one telemetry record, versioned data contracts, schema validation helpers, tests, configuration templates, and project documentation. Live collection, Replay Mode, wireless capture, detection, persistence, Wazuh integration, and CI are planned. See [Day 1 verification](#day-1-shared-telemetry-parser) for parser results and [Initial Git baseline](#initial-git-baseline) for the repository snapshot.
+**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live collection, wireless capture, detection, persistence, Wazuh, and CI are pending. See [Day 2 acceptance evidence](#day-2-replay-acceptance).
 
 ## Start the next session here
 
-**Next workload: Day 2 · Offline Replay and clocks (4 h estimated).** Select the next workload from repository evidence. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload: Day 3 · Detector and local alert (4.5 h estimated).** The offline Replay iterator provides validated envelopes for this work. Project day numbers describe milestone order and can span different calendar dates.
 
 1. Read the [repository instructions](../AGENTS.md) and check `git status --short --branch` plus `git log -1 --oneline` from the repository root. The working tree can contain changes beyond the latest commit.
-2. Verify the [Day 1 baseline](#day-1-shared-telemetry-parser) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest handoff check on November 29, 2026, passed all 197 Python tests. D04 has evidence. D02 and D07 remain open for Replay.
-3. Open the [verified parser and planned Replay workflow](ARCHITECTURE.md#verified-parser-and-planned-replay) and the [Day 2 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria). Review the [Replay configuration template](../configs/replay.example.toml) and the telemetry and envelope fixtures linked in the architecture.
+2. Verify the [Day 2 acceptance baseline](#day-2-replay-acceptance) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 228 Python tests. D02 and D07 have supporting evidence.
+3. Before starting detection work, review the [Day 3 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria), the [detection package guide](../detection/README.md), and the [example detection settings](../configs/detection.example.toml).
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
 
 ### Day 2 exit evidence
 
-| Check to run after implementation | Expected evidence |
+| Acceptance check | Required evidence |
 | --- | --- |
 | Bare `telemetry_jsonl` | The two synthetic records are accepted in file order and wrapped with predictable import UTC from an injected clock. Sensor `uptime_ms` is preserved. |
 | Recorded `received_event_jsonl` | The stored `received_at` is preserved. The complete envelope and its nested telemetry pass the v1 contracts. |
 | Bad record and file error | A malformed line reports a safe reason and line number, then Replay processes the next valid line. Failure to open or read the file is reported to the caller. |
 | Default privacy | With `persist_identifiers = false`, Replay processes records in memory and does not create a raw telemetry output file, even if `collector.output_path` is present. |
 
-These are pending acceptance checks. The current baseline verifies the single-record parser. At the end of each session, update this checkpoint with the latest verified milestone, relevant commands and the next pending workload.
+The [Day 2 acceptance review](#day-2-replay-acceptance) records a fresh execution of the CLI and suite against these criteria.
 
-Handoff verification passed on November 29, 2026, Asia/Saigon. The existing 197-test suite passed, both bare fixture records passed through the parser, and the recorded envelope passed schema validation. The Mermaid source, local Markdown links, and acceptance states were checked. Replay runtime checks remain pending.
+Handoff verification passed on November 29, 2026, Asia/Saigon. The existing 197-test suite passed, both bare fixture records passed through the parser, and the recorded envelope passed schema validation. The Mermaid source, local Markdown links, and acceptance states were checked.
 
 Parallel hardware preparation verified COM4, 4 MB of SPI flash on the board, and an ESP-IDF v6.1.1 build of the empty firmware scaffold with a matching 4 MB configuration. See the [scaffold build evidence](#esp-idf-and-esp32-scaffold-build) for the next UART-only check.
 
 The local [UART-only smoke test](#uart-only-smoke-test) passed on the physical board through COM4. The user observed `uptime_ms=43027` in the parser check. Actual Wi-Fi telemetry and Live Mode are separate milestones.
+
+### Day 2 Replay input contract review
+
+Date: November 30, 2026, Asia/Saigon.
+
+Documented the configurable input path, the two explicit JSONL formats, and file-order processing in the [Replay input contract](../configs/README.md#day-2-replay-input-contract). Relative paths resolve from the repository root. Absolute paths are available for local configuration. The TOML comments identify the distinction between sensor uptime and host UTC import time. See the [Vietnamese learning note and diagram](learning/07-replay-input-contract.md).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| TOML template | PASS | `tomllib` parsed the template to the same values as `HEAD`. Both documented fixture paths exist. |
+| Synthetic fixture contracts | PASS | Two bare records passed `parse_telemetry` and telemetry v1 validation. One recorded envelope passed received-event v1 validation. Both fixtures were rejected by the other format's schema. |
+| Python regression suite | PASS | 197 tests passed with `python -m pytest -q` in the project virtual environment. |
+| Documentation checks | PASS | Local Markdown links resolve and the Mermaid source contains both formats and the shared output. |
+| Replay runtime | NOT RUN | The review covers the input contract. Runtime evidence for D02 and D07 is pending the adapter. |
+
+From the repository root in Windows PowerShell, run `& .\.venv\Scripts\python.exe -m pytest tests/contracts/test_schemas.py tests/unit/test_parser.py -q` to reproduce the parser, template, and fixture checks in the test suite. Next task is the `telemetry_jsonl` Replay entry point with an injected host UTC clock.
+
+### Day 2 bare telemetry Replay
+
+Date: November 30, 2026, Asia/Saigon.
+
+Added [`collector.replay`](../collector/replay.py) for bare `telemetry_jsonl`. The CLI loads the configured input format and path, then counts the envelopes produced by the iterator. The iterator streams input in file order through `parse_telemetry`, preserves `uptime_ms`, and samples an injectable clock per accepted record. See the [Vietnamese learning note](learning/08-bare-telemetry-replay.md).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| CLI fixture smoke check | PASS | The sample TOML run exited with code 0 and printed `Accepted records: 2`. |
+| Replay tests | PASS | 12 tests cover v1 envelopes, file order, timestamp conversion and formatting, input paths, safe failure, and count-only output without a telemetry file. |
+| Full Python suite | PASS | 209 tests passed on Python 3.14.2. |
+| Recorded-envelope and invalid-line recovery | NOT RUN | The remaining Replay work covers `received_event_jsonl` and continuation after invalid input. The bare runner currently stops at the first invalid line. |
+| Live, wireless, and SIEM | NOT RUN | This check exercised only synthetic offline JSONL. |
+
+From the repository root in Windows PowerShell:
+
+```powershell
+$replayConfig = '.\configs\replay.example.toml'
+& .\.venv\Scripts\python.exe -m collector.replay --config $replayConfig
+& .\.venv\Scripts\python.exe -m pytest tests/unit/test_replay.py -q
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+D02 and D07 remain open for the complete Replay workload. Next task is to validate recorded envelopes and preserve their existing `received_at` values.
+
+### Day 2 recorded envelope Replay
+
+Date: November 30, 2026, Asia/Saigon.
+
+The Replay CLI selects `telemetry_jsonl` or `received_event_jsonl` from TOML. Both parsers share strict decoding. For a recorded envelope, the received-event v1 schema validates the `received_at` field and applies telemetry v1 to the nested object. Replay returns the validated envelope with the timestamp string from the file. See the [Vietnamese learning note](learning/09-recorded-envelope-replay.md).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| CLI smoke checks | PASS | Bare fixture printed `Accepted records: 2`. Recorded fixture printed `Accepted records: 1`. Both commands exited with code 0. |
+| Parser and Replay tests | PASS | 59 focused cases verify both paths, including exact recorded timestamps, file order with decreasing timestamps, and rejection of duplicate keys, invalid timestamp values, invalid nested telemetry, and format mismatches. The recorded fixture succeeds with a test clock that fails if called. |
+| Full Python suite | PASS | 222 tests passed on Python 3.14.2. |
+| Invalid-line recovery and full default privacy check | NOT RUN | The CLI currently stops at the first invalid record. Continuing past it and completing the default privacy checks belong to the next work block. |
+| Live, wireless, and SIEM | NOT RUN | The checks use synthetic offline JSONL. |
+
+From the repository root in Windows PowerShell, use the [recorded fixture configuration](../collector/README.md#offline-replay) to create the local TOML. Then run the CLI and tests.
+
+```powershell
+$replayConfig = '.\configs\replay-recorded.local.toml'
+& .\.venv\Scripts\python.exe -m collector.replay --config $replayConfig
+& .\.venv\Scripts\python.exe -m pytest tests/unit/test_parser.py tests/unit/test_replay.py -q
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+D02 and D07 remain open for the complete Replay workload. The next task is to continue after invalid lines, report file errors, and verify count-only output with persistence disabled.
+
+### Day 2 Replay error recovery and default privacy
+
+Date: November 30, 2026, Asia/Saigon.
+
+Both Replay formats skip invalid records and report a safe reason code with the physical line number. The iterator reports through a callback or the module logger and propagates file I/O errors to its caller. At end of file, the CLI reports accepted and rejected counts when lines were skipped, then exits with code `1`. With default privacy, the CLI keeps telemetry envelopes in memory and leaves `collector.output_path` inactive. See the [Vietnamese learning note](learning/10-replay-error-recovery.md).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| CLI mixed-input smoke checks | PASS | Each format read a synthetic valid–invalid–valid file. The CLI reported line 2 as `invalid_json`, printed `Accepted records: 2` and `Rejected records: 1`, then exited with code `1`. No telemetry output file was created. |
+| CLI clean smoke check | PASS | The sample bare configuration printed `Accepted records: 2` and exited with code `0`. |
+| Replay tests | PASS | 23 tests cover continued iteration, safe diagnostics, missing files, a simulated read failure after a valid record, and in-memory processing with an output path configured. Both formats were tested with explicit `persist_identifiers = false` and with `[privacy]` omitted. |
+| Full Python suite | PASS | 228 tests passed. |
+| Live, wireless, and SIEM | NOT RUN | The checks use synthetic offline JSONL and simulated file I/O. |
+
+From the repository root in Windows PowerShell:
+
+```powershell
+$replayConfig = '.\configs\replay.example.toml'
+& .\.venv\Scripts\python.exe -m collector.replay --config $replayConfig
+& .\.venv\Scripts\python.exe -m pytest tests/unit/test_replay.py -q
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+Next task is the Day 2 acceptance review. Consolidate both fixture runs, timing tests, file errors, and privacy evidence before checking D02 and D07.
+
+### Day 2 Replay acceptance
+
+Date: November 30, 2026, Asia/Saigon. Verification used Windows PowerShell and Python 3.14.2 from the project virtual environment.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Offline fixture CLI runs (D02) | PASS | `telemetry_jsonl` accepted two records. `received_event_jsonl` accepted one envelope. Both processes exited with code `0`. Replay used synthetic files and required neither a serial device nor SIEM access. |
+| File order and clocks (D07) | PASS | Bare telemetry kept `uptime_ms` in file order, including a decreasing-uptime case. An injected clock produced `2026-11-30T02:00:00.123Z` for both fixture records. Recorded Replay preserved `2026-10-27T02:00:00.000Z` without calling the clock and kept file order when timestamps decreased. |
+| Invalid line and file errors | PASS | A `valid → invalid → valid` CLI run for each format accepted two records, rejected line 2 as `invalid_json`, and exited with code `1` after reading the file. Tests verified `FileNotFoundError` on open and propagated `OSError` on a simulated read failure after a valid record. |
+| Default privacy | PASS | Neither mixed CLI run created a telemetry file at the configured output path. Tests also covered both formats with `persist_identifiers = false` and with `[privacy]` omitted. Diagnostics and summaries contained no record content. |
+| Python suites | PASS | 23 Replay tests and 228 tests in the full suite passed. |
+| Live, RF, Wazuh, and CI | NOT RUN | This acceptance review covers local offline Replay with synthetic JSONL. |
+
+The pre-commit check on November 30, 2026, Asia/Saigon, passed all 228 Python tests again. The two synthetic fixture CLI runs accepted two bare records and one recorded envelope, respectively.
+
+Run these commands from the repository root in Windows PowerShell. The recorded CLI check uses a temporary configuration file. The focused suite reproduces time, error handling, and privacy checks for both formats.
+
+```powershell
+$replayPython = '.\.venv\Scripts\python.exe'
+$bareSummary = & $replayPython -m collector.replay --config .\configs\replay.example.toml
+if ($LASTEXITCODE -ne 0 -or $bareSummary -cne 'Accepted records: 2') {
+    throw 'Bare Replay acceptance failed.'
+}
+Write-Output "telemetry_jsonl: $bareSummary (exit 0)"
+
+$recordedConfig = (New-TemporaryFile).FullName
+try {
+    @'
+[replay]
+input_format = "received_event_jsonl"
+input_path = "tests/fixtures/envelopes/received-event.valid.jsonl"
+'@ | Set-Content -LiteralPath $recordedConfig -Encoding ascii
+    $recordedSummary = & $replayPython -m collector.replay --config $recordedConfig
+    if ($LASTEXITCODE -ne 0 -or $recordedSummary -cne 'Accepted records: 1') {
+        throw 'Recorded Replay acceptance failed.'
+    }
+    Write-Output "received_event_jsonl: $recordedSummary (exit 0)"
+} finally {
+    Remove-Item -LiteralPath $recordedConfig
+}
+
+& $replayPython -m pytest -p no:cacheprovider tests/unit/test_replay.py -q
+& $replayPython -m pytest -q
+```
+
+D02 and D07 are accepted. The next work block is Day 3 detection and local alerts. See the [acceptance checklist](ACCEPTANCE_CHECKLIST.md#d--collector-and-replay-mode) and the [Vietnamese verification note](learning/11-day-2-replay-acceptance.md).
+
+### Day 2 Replay with ESP32 UART smoke data
+
+Date: November 30, 2026, Asia/Saigon. Used the existing [UART-only smoke image](#uart-only-smoke-test) and the local, Git-ignored `.tmp/uart-smoke/verify_day2_replay.py` helper. The helper accepts only the smoke image's known synthetic metadata, attaches host UTC on reception, and stages the two Replay inputs temporarily. It reports only check outcomes and board uptime.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Windows port discovery | PASS | Windows and PySerial detected `COM4` after the board was connected. |
+| Physical ESP32 USB UART | PASS | The helper opened `COM4` at 115200 baud and validated two synthetic `WIDS:` records with `uptime_ms` of `180027` and `181027`, in that order. The default sandbox reported access denied. The authorized read outside it succeeded. |
+| Bare `telemetry_jsonl` | PASS | Replay returned two schema-valid envelopes in receive order, preserving both uptimes and applying the fixed UTC import clock. |
+| Recorded `received_event_jsonl` | PASS | Replay returned both recorded envelopes in receive order, preserving the host reception timestamps without reading the import clock. |
+| Mocked UART and regression suite | PASS | The helper skipped a diagnostic line and a synthetic record outside the allowlist. Both Replay formats passed with the allowlisted data. The full pytest suite passed 228 tests. |
+| Wi-Fi RF, Live Mode, and Wazuh | NOT RUN | The board test used synthetic UART smoke telemetry. |
+
+From the repository root on the same Windows machine, close any serial monitor and select the port shown by Windows. The helper is local to the UART smoke project.
+
+```powershell
+[System.IO.Ports.SerialPort]::GetPortNames()
+$port = 'COM4'
+& .\.venv\Scripts\python.exe -B .\.tmp\uart-smoke\verify_day2_replay.py --port $port
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+The next project workload is Day 3 detection and local alerts. See the [Vietnamese UART and Replay note](learning/12-day-2-esp32-uart-verification.md).
 
 ## Initial repository inspection
 

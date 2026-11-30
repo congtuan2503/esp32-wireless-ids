@@ -17,7 +17,7 @@ Python gọi `object_pairs_hook` với các cặp khóa và giá trị trước 
 
 Ví dụ, khi một fixture tổng hợp có `channel` xuất hiện hai lần, parser báo `duplicate_key`. Nếu fixture chỉ có một `channel` nhưng giá trị là chuỗi `"6"`, parser đọc JSON thành công và validator trả kết quả `schema_invalid`. Giá trị `6.0` được chuẩn hóa thành số nguyên `6` theo hợp đồng v1. [Các ca kiểm thử parser](../../tests/unit/test_parser.py)
 
-Khi mở chat mới, xem mốc đã có bằng chứng trước khi chọn workload. Ví dụ, D04 đã có test cho parser một bản ghi, còn D02 và D07 cần bằng chứng đọc file Replay, giữ thứ tự và xử lý thời gian. Sơ đồ dùng nét liền cho luồng đã kiểm chứng và nét đứt cho luồng Replay dự kiến. [Điểm bắt đầu phiên sau](../PROGRESS.md#start-the-next-session-here) · [Sơ đồ luồng](../ARCHITECTURE.md#verified-parser-and-planned-replay)
+Khi mở chat mới, xem mốc đã có bằng chứng trước khi chọn workload. Ví dụ, D04 đã có test cho parser một bản ghi, còn D02 và D07 dựa trên bằng chứng đọc file Replay, giữ thứ tự và xử lý thời gian. [Điểm bắt đầu phiên sau](../PROGRESS.md#start-the-next-session-here) · [Sơ đồ luồng](../ARCHITECTURE.md#verified-parser-and-replay)
 
 ## Câu hỏi phỏng vấn
 

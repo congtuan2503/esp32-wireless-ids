@@ -1,41 +1,41 @@
 # ESP32-WIDS Architecture and Data Contracts
 
-The versioned schemas, validation helpers, and shared telemetry parser are implemented. The adapter, detection, and Wazuh flows below describe the target system.
+The versioned schemas, validation helpers, strict parsers, and both JSONL Replay formats are implemented. The full Live, detection, and Wazuh flows below describe the target system.
 
 ## Components and ownership
 
 | Component | Responsibility | Current state |
 | --- | --- | --- |
 | `firmware/` | Observe allowed management frames and emit minimal metadata. | ESP-IDF skeleton only; no Wi-Fi calls. |
-| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared telemetry parser implemented. Adapters and persistence are planned. |
+| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding and both JSONL Replay formats implemented. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
 | `detection/` | Evaluate validated events with configurable rules and emit alerts. | Package boundary only. |
-| `configs/` | Portable collector/replay/detection templates. | TOML examples; no loader. |
+| `configs/` | Portable collector/replay/detection templates. | Replay reads the input path and format. |
 | `wazuh/` | Host log collection, manager rules, and deployment documentation. | Reserved directories only. |
 | [`tests/fixtures/`](../tests/fixtures/README.md) | Synthetic examples grouped by telemetry, envelope, alert, and serial format. | Implemented. |
 
-## Verified parser and planned Replay
+## Verified parser and Replay
 
-Solid arrows show the verified Day 1 parser path. Dotted arrows show the planned Day 2 adapter and envelope paths. The [progress log](PROGRESS.md#day-1-shared-telemetry-parser) records the actual tests.
+The paths use the same strict decoder and choose the schema from the configured input format. The progress log records the runtime checks for both formats. [Replay verification](PROGRESS.md#day-2-recorded-envelope-replay)
 
 ```mermaid
 flowchart TD
-    Fixture["Synthetic telemetry fixture"] --> Parser["parse_telemetry: strict UTF-8 and JSON"]
-    Parser --> Validate["Validate against telemetry v1"]
-    Parser -->|Decode error| Error["TelemetryParseError.code"]
-    Validate -->|Invalid| Error
-    Validate -->|Valid| Telemetry["Validated telemetry dict"]
-    Replay["Day 2: read JSONL in file order"] -.->|telemetry_jsonl| Parser
-    Telemetry -.-> Import["Wrap with import time in UTC"]
-    Replay -.->|received_event_jsonl| Recorded["Strict JSON and envelope v1 validation"]
-    Recorded -.-> Preserve["Preserve recorded received_at"]
-    Import -.-> Output["Validated envelopes in memory"]
-    Preserve -.-> Output
+    Replay["Read JSONL in file order"] --> Decode["Strict UTF-8 and JSON decoding"]
+    Decode -->|telemetry_jsonl| Telemetry["Validate telemetry v1"]
+    Decode -->|received_event_jsonl| Recorded["Validate envelope v1 and nested telemetry"]
+    Telemetry -->|Valid| Import["Wrap with import time in UTC"]
+    Recorded -->|Valid| Preserve["Preserve recorded received_at"]
+    Import --> Output["Received-event envelopes in memory"]
+    Preserve --> Output
+    Decode -->|Invalid| Error["Safe reason code and line number"]
+    Telemetry -->|Invalid| Error
+    Recorded -->|Invalid| Error
+    Error -->|Skip record| Replay
 ```
 
-- Implement Replay for the two explicit JSONL formats. `telemetry_jsonl` passes one complete bare record to `parse_telemetry` and uses an injected host UTC clock for import time. It preserves sensor `uptime_ms`. [Bare telemetry fixture](../tests/fixtures/telemetry/telemetry.valid.jsonl)
-- For `received_event_jsonl`, apply the same strict JSON decoding rules to the complete envelope and run the envelope schema, which references telemetry v1 for the nested object. Retain the recorded `received_at`. An ordinary JSON decode before shared validation would lose duplicate-key information and could round numbers. [Recorded envelope fixture](../tests/fixtures/envelopes/received-event.valid.jsonl) · [Envelope schema](../schemas/received-event-v1.schema.json)
-- Preserve file order. For an invalid record, report a safe reason with the line number and continue with subsequent records. Surface file I/O errors to the caller. At the default `persist_identifiers = false`, keep accepted envelopes in memory and leave `collector.output_path` inactive. [Replay template](../configs/replay.example.toml)
+- The `telemetry_jsonl` adapter passes one bare record at a time to `parse_telemetry`. It samples an injectable clock for UTC import time and preserves sensor `uptime_ms`. [Bare telemetry fixture](../tests/fixtures/telemetry/telemetry.valid.jsonl)
+- For `received_event_jsonl`, `parse_received_event` decodes the complete envelope and validates it with the envelope schema. The schema references telemetry v1 for the nested object. The parsed envelope retains its recorded `received_at`. [Recorded envelope fixture](../tests/fixtures/envelopes/received-event.valid.jsonl) · [Envelope schema](../schemas/received-event-v1.schema.json)
+- Both formats preserve file order and keep envelopes in memory. A malformed record yields a safe diagnostic with its line number, then the adapter reads the next line. File I/O failures propagate to the caller and stop replay. [Replay template](../configs/replay.example.toml)
 
 The [Day 2 acceptance evidence](PROGRESS.md#day-2-exit-evidence) covers both formats, time behavior, malformed input, file errors, and default privacy. Serial framing and detection are later workloads.
 
@@ -162,9 +162,9 @@ Detection windows will use sensor `uptime_ms` within a sensor session in both mo
 | Rule time | Sensor uptime within session. | Same uptime/session policy, independent of replay speed. |
 | Ordering | Receive order; clear state on reconnect/lower uptime. | File order; lower uptime clears state as a session boundary. |
 | Pacing | Input arrival rate. | Default no delay; future pacing may follow nonnegative uptime deltas. |
-| Error reporting | Safe counters, explicit I/O errors/reconnect policy. | Safe reason/line number and explicit file errors. |
+| Error reporting | Safe counters, explicit I/O errors/reconnect policy. | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
 
-Neither runner exists yet. Future replay tests should compare rule decisions and evidence deterministically; alert creation timestamps change unless a test clock is injected. Replaying recorded envelopes must not overwrite reception timestamps or confuse them with the host's current alert creation time.
+The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. Once detection is added, replay tests should compare rule decisions and evidence with a controlled clock.
 
 ## Security alert contract 1.0
 
