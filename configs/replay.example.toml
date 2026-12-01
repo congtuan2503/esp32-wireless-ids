@@ -1,4 +1,4 @@
-# Design template for Day 2. Resolve relative paths from the repository root.
+# Replay template. Resolve relative paths from the repository root.
 [collector]
 mode = "replay"
 sensor_id = "lab-sensor-01"
@@ -9,6 +9,8 @@ max_line_bytes = 4096
 # Set the path and format together. See configs/README.md for both fixture pairs.
 input_path = "tests/fixtures/telemetry/telemetry.valid.jsonl"
 input_format = "telemetry_jsonl"
+# Set to enable alert export using the configured alerts.output_path.
+# detection_config_path = "configs/detection.example.toml"
 # Sensor uptime supplies rule time. Bare records get host UTC at import.
 clock = "sensor_uptime"
 pace = "as_fast_as_possible"

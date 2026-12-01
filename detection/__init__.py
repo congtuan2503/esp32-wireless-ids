@@ -1,1 +1,1 @@
-"""Detection package boundary; no detection rules are implemented yet."""
+"""Evaluate validated telemetry against wireless detection rules."""

@@ -8,7 +8,7 @@ Project window: **October 26–November 22, 2026**.
 
 The repository provides an ESP-IDF scaffold, versioned schemas, synthetic fixtures, configuration templates, architecture, and a threat model. The offline Replay runner validates bare telemetry and recorded envelopes. It assigns UTC import time to bare telemetry and preserves timestamps in recorded envelopes. [Offline Replay](collector/README.md#offline-replay)
 
-Replay reports and skips invalid records, then continues in file order. The serial collector, wireless capture, detection, alert writing, Wazuh, and GitHub Actions are planned. The firmware remains at the scaffold stage. See [progress and test evidence](docs/PROGRESS.md).
+Replay reports and skips invalid records, then continues in file order. Opt-in detection sends the resulting envelopes to the burst rule and writes validated, privacy-filtered JSONL alerts. The serial collector, wireless capture, Wazuh, and GitHub Actions are planned. [Local alert demo](collector/README.md#local-security-alert-demo) · [Progress and test evidence](docs/PROGRESS.md)
 
 ## Architecture
 
@@ -32,13 +32,13 @@ This is the target flow. The [full architecture](docs/ARCHITECTURE.md) defines f
 .
 ├── firmware/            ESP-IDF project and sensor entry point
 │   └── main/            Application entry point and component registration
-├── collector/           Shared parsing and offline Replay for both JSONL formats
+├── collector/           Shared parsing, offline Replay, and local alert output
 ├── detection/           Python detection and alert generation boundary
 ├── schemas/             Versioned JSON contracts and bundled validators
 ├── configs/             Tracked TOML templates and ignored local overrides
 ├── tests/               Automated checks and synthetic input data
 │   ├── contracts/       Schema, fixture, and configuration checks
-│   ├── unit/            Tests for the telemetry parser and Replay
+│   ├── unit/            Tests for the telemetry parser, Replay, and detector
 │   └── fixtures/        Examples grouped by data format
 │       ├── telemetry/   Bare sensor telemetry in JSON and JSONL
 │       ├── envelopes/   Host reception envelopes in JSONL

@@ -1,16 +1,16 @@
 # ESP32-WIDS Architecture and Data Contracts
 
-The versioned schemas, validation helpers, strict parsers, and both JSONL Replay formats are implemented. The full Live, detection, and Wazuh flows below describe the target system.
+The versioned schemas, strict parsers, both JSONL Replay formats, burst detector, and local privacy-filtered Replay alert output are implemented. The Live and Wazuh flows below describe the target system.
 
 ## Components and ownership
 
 | Component | Responsibility | Current state |
 | --- | --- | --- |
 | `firmware/` | Observe allowed management frames and emit minimal metadata. | ESP-IDF skeleton only; no Wi-Fi calls. |
-| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding and both JSONL Replay formats implemented. |
+| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding, both Replay formats, and local Replay alert output implemented. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
-| `detection/` | Evaluate validated events with configurable rules and emit alerts. | Package boundary only. |
-| `configs/` | Portable collector/replay/detection templates. | Replay reads the input path and format. |
+| `detection/` | Evaluate validated events with configurable rules and emit alerts. | Burst detector returns in-memory decisions. |
+| `configs/` | Portable collector/replay/detection templates. | Replay reads input settings and optional detector and alert paths. The detector loads the burst rule table. |
 | `wazuh/` | Host log collection, manager rules, and deployment documentation. | Reserved directories only. |
 | [`tests/fixtures/`](../tests/fixtures/README.md) | Synthetic examples grouped by telemetry, envelope, alert, and serial format. | Implemented. |
 
@@ -37,7 +37,7 @@ flowchart TD
 - For `received_event_jsonl`, `parse_received_event` decodes the complete envelope and validates it with the envelope schema. The schema references telemetry v1 for the nested object. The parsed envelope retains its recorded `received_at`. [Recorded envelope fixture](../tests/fixtures/envelopes/received-event.valid.jsonl) · [Envelope schema](../schemas/received-event-v1.schema.json)
 - Both formats preserve file order and keep envelopes in memory. A malformed record yields a safe diagnostic with its line number, then the adapter reads the next line. File I/O failures propagate to the caller and stop replay. [Replay template](../configs/replay.example.toml)
 
-The [Day 2 acceptance evidence](PROGRESS.md#day-2-exit-evidence) covers both formats, time behavior, malformed input, file errors, and default privacy. Serial framing and detection are later workloads.
+The [Day 2 acceptance evidence](PROGRESS.md#day-2-exit-evidence) covers both formats, time behavior, malformed input, file errors, and default privacy. The [offline detector API](../detection/README.md#offline-prototype) consumes these envelopes. Opt-in Replay runs publish each completed run's validated alerts as a local JSONL snapshot. [Local alert demo](../collector/README.md#local-security-alert-demo)
 
 ## Architecture diagram
 
@@ -164,7 +164,7 @@ Detection windows will use sensor `uptime_ms` within a sensor session in both mo
 | Pacing | Input arrival rate. | Default no delay; future pacing may follow nonnegative uptime deltas. |
 | Error reporting | Safe counters, explicit I/O errors/reconnect policy. | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
 
-The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. Once detection is added, replay tests should compare rule decisions and evidence with a controlled clock.
+The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. The detector uses sensor uptime for decisions. Replay parity tests should compare decisions and evidence with a controlled clock.
 
 ## Security alert contract 1.0
 
@@ -189,7 +189,7 @@ The [alert sample](../tests/fixtures/alerts/alert.valid.json) was generated as a
 
 Schemas use Draft 2020-12. `schemas.validator_for(...)` loads bundled resources through `importlib.resources` and registers URN references locally, without fetching schemas. It enables `FormatChecker`, because `format` alone is not an enforced date-time assertion in the default Python validator. Canonical timestamp patterns and actual calendar checks are both needed.
 
-Schema validation is an allowlist, not sanitization, authentication, or proof that a MAC belongs to a real AP. Unknown fields are rejected recursively at each defined object boundary. With the planned default `persist_identifiers = false`, do not write telemetry envelopes because their source/destination addresses are mandatory; write alerts only after setting `evidence.bssid` to null. The optional sanitized-event path requires a separately reviewed schema-compatible pseudonymization policy before it can be enabled. No privacy filter, pseudonymization code, or persistence exists yet. Do not publish real addresses, raw serial logs, screenshots, or identifying evidence. Tests use synthetic addresses only.
+The closed schemas allow only declared fields. With the default `persist_identifiers = false`, Replay keeps telemetry envelopes in memory and writes alerts with `evidence.bssid` set to `null`. The writer builds the privacy-filtered object from detector decisions and validates it before staging the JSONL line. Telemetry persistence or identifier retention requires a separately reviewed, schema-compatible sanitization policy. Tests use synthetic addresses only.
 
 ## References
 

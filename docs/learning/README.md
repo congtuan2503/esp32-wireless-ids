@@ -17,5 +17,11 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [10](10-replay-error-recovery.md) | Record recovery, file I/O errors, and default privacy. |
 | [11](11-day-2-replay-acceptance.md) | Offline Replay acceptance and repeatable verification. |
 | [12](12-day-2-esp32-uart-verification.md) | Physical UART smoke data and host-side Replay. |
+| [14](14-day-3-workload-breakdown.md) | Day 3 workload, detector inputs and clocks, and offline alert acceptance. |
+| [15](15-day-3-rule-contract.md) | Approved burst rule semantics, window boundaries, and cooldown. |
+| [16](16-day-3-detector-prototype.md) | In-memory burst detector, FIFO state, and Replay integration. |
+| [17](17-day-3-boundary-audit.md) | Approved detector boundary scenarios, expected decisions, and pytest coverage. |
+| [18](18-day-3-coverage-review.md) | Line and branch coverage, targeted mutations, and configuration test gaps. |
+| [19](19-day-3-local-alerts.md) | Alert v1 mapping, privacy, and atomic Replay snapshots. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

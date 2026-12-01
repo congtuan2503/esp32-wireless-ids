@@ -1,4 +1,4 @@
-# Illustrative parameters, not a calibrated or implemented detection rule.
+# Illustrative parameters for the management frame burst detector.
 [management_frame_burst]
 enabled = true
 rule_id = "WIDS-MGMT-BURST"

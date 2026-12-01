@@ -1,6 +1,6 @@
 # ESP32-WIDS — Overall Acceptance Checklist
 
-Last reviewed on **November 29, 2026**, Asia/Saigon, after Day 1 parser verification, the ESP-IDF scaffold build, and the physical UART smoke test.
+Last reviewed on **December 1, 2026**, Asia/Saigon, after the Day 3 local Replay alert demo.
 
 Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
 
@@ -45,13 +45,13 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 
 ## E — Detection and JSON alerts
 
-- [ ] E01 — Agreed MVP burst rules operate on management-frame metadata and are documented as suspicious indicators.
-- [ ] E02 — Every detection threshold and parameter is configurable and validated.
-- [ ] E03 — Tests cover benign activity, synthetic bursts, threshold/window boundaries, event grouping, and repeated events.
-- [ ] E04 — Suppression/cooldown behavior is defined and tested to control duplicate alerts.
-- [ ] E05 — Alerts validate against the agreed schema and include rule identity, severity, timing, and explainable evidence.
+- [x] E01 — Agreed MVP burst rules operate on management-frame metadata and are documented as suspicious indicators. [Detector prototype](PROGRESS.md#day-3-detector-prototype)
+- [x] E02 — Every detection threshold and parameter is configurable and validated. [TOML validation evidence](PROGRESS.md#day-3-detector-prototype)
+- [x] E03 — Tests cover benign activity, synthetic bursts, threshold/window boundaries, event grouping, and repeated events. [Boundary verification](PROGRESS.md#day-3-detector-boundary-verification)
+- [x] E04 — Suppression/cooldown behavior is defined and tested to control duplicate alerts. [Cooldown evidence](PROGRESS.md#day-3-detector-prototype)
+- [x] E05 — Alerts validate against the agreed schema and include rule identity, severity, timing, and explainable evidence. [Local alert verification](PROGRESS.md#day-3-local-replay-alerts)
 - [ ] E06 — Known false positives, visibility limits, and the distinction between anomaly and confirmed attack are documented.
-- [ ] E07 — Published alert samples and test fixtures contain only synthetic or properly sanitized identifiers.
+- [x] E07 — Published alert samples and test fixtures contain only synthetic or properly sanitized identifiers. [Fixture and privacy evidence](PROGRESS.md#day-3-local-replay-alerts)
 
 ## F — Wazuh and SOC workflow
 
@@ -66,7 +66,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 
 - [ ] G01 — Parser, detection, and error-case pytest suites pass with recorded commands and results.
 - [ ] G02 — Automated CI checks run on the repository without ESP32, secrets, or a live SIEM; results are traceable to a commit/run.
-- [ ] G03 — End-to-end replay results are reproducible from documented Windows commands and safe fixtures.
+- [x] G03 — End-to-end replay results are reproducible from documented Windows commands and safe fixtures. [PowerShell demo evidence](PROGRESS.md#day-3-local-replay-alerts)
 - [ ] G04 — Live validation is separately evidenced; an offline-only demonstration is not presented as live acceptance.
 - [ ] G05 — Performance targets are agreed before benchmarking; reported results include workloads, environment, measurement method, and limits.
 - [ ] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration.
@@ -74,6 +74,6 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. The recorded SDK setup and scaffold build support B01. Live/Replay parity, privacy filtering for alerts, detection, passive sensor firmware, hardware, SIEM, CI, and benchmarks require their own evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. The recorded SDK setup and scaffold build support B01. Live/Replay parity, passive sensor firmware, hardware, SIEM, CI, and benchmarks require their own evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
 
 The [UART-only smoke test](PROGRESS.md#uart-only-smoke-test) passed on the physical board using a synthetic record. C05, C07, and D01 retain their passive sensor and Live adapter acceptance criteria.

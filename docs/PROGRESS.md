@@ -1,19 +1,23 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **November 30, 2026**, Asia/Saigon.
+Last updated: **December 1, 2026**, Asia/Saigon.
 
 ## Current status
 
-**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live collection, wireless capture, detection, persistence, Wazuh, and CI are pending. See [Day 2 acceptance evidence](#day-2-replay-acceptance).
+**Day 3 offline Replay alert demo verified.** The benign and positive fixtures produced 0 and 1 schema-valid local alerts. The positive alert contained a null BSSID and both runs kept raw telemetry in memory. [Local alert evidence](#day-3-local-replay-alerts)
+
+**Day 3 block 3 detector boundaries verified (E03).** The detector and Replay checks cover 25 approved case families and verify in-memory burst decisions. The subsequent review caught 25 of 25 targeted mutations after five additional configuration tests. [Boundary verification](#day-3-detector-boundary-verification) · [Coverage review](#day-3-coverage-review)
+
+**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live collection, wireless capture, Wazuh, and CI are pending. [Day 2 acceptance evidence](#day-2-replay-acceptance)
 
 ## Start the next session here
 
-**Next workload: Day 3 · Detector and local alert (4.5 h estimated).** The offline Replay iterator provides validated envelopes for this work. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload: Day 4 · Live adapter with simulated serial (4 h estimated).** Use simulated serial to verify the configurable input adapter and shared parser and detection path. Project day numbers describe milestone order and can span different calendar dates.
 
 1. Read the [repository instructions](../AGENTS.md) and check `git status --short --branch` plus `git log -1 --oneline` from the repository root. The working tree can contain changes beyond the latest commit.
-2. Verify the [Day 2 acceptance baseline](#day-2-replay-acceptance) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 228 Python tests. D02 and D07 have supporting evidence.
-3. Before starting detection work, review the [Day 3 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria), the [detection package guide](../detection/README.md), and the [example detection settings](../configs/detection.example.toml).
+2. Review the [local Replay alert evidence](#day-3-local-replay-alerts) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 315 Python tests.
+3. Review the [Day 4 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [Live and Replay design](ARCHITECTURE.md#live-and-replay-mode-design) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
 
@@ -33,6 +37,170 @@ Handoff verification passed on November 29, 2026, Asia/Saigon. The existing 197-
 Parallel hardware preparation verified COM4, 4 MB of SPI flash on the board, and an ESP-IDF v6.1.1 build of the empty firmware scaffold with a matching 4 MB configuration. See the [scaffold build evidence](#esp-idf-and-esp32-scaffold-build) for the next UART-only check.
 
 The local [UART-only smoke test](#uart-only-smoke-test) passed on the physical board through COM4. The user observed `uptime_ms=43027` in the parser check. Actual Wi-Fi telemetry and Live Mode are separate milestones.
+
+### Day 3 workload planning
+
+Date: December 1, 2026, Asia/Saigon.
+
+Reviewed the Day 2 handoff and broke the Day 3 estimate of 4.5 hours into rule contract review, detector implementation, boundary tests, and local alert verification. The [Vietnamese workload note](learning/14-day-3-workload-breakdown.md) lists dependencies, proposed files, and exit criteria. Detection implementation and its acceptance checks are pending.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| GitHub `main` | PASS | `git ls-remote --symref origin HEAD refs/heads/main` returned `238dfe6`, matching local `HEAD` and `origin/main`. The working tree already had Graphify documentation and generated output. |
+| Host regression suite | PASS | `python -B -m pytest -q -p no:cacheprovider` reported 228 passed in the project virtual environment. |
+| Offline Replay CLI | PASS | The existing synthetic fixtures yielded two accepted bare records and one accepted recorded envelope, each with exit code 0. |
+| Planning documentation | PASS | Checked the time budget, relative links, interview questions, and implementation and acceptance diffs. |
+| Detector, local alert, Live, RF, and Wazuh | NOT RUN | This session reviewed the repository and planned Day 3. |
+
+From the repository root in Windows PowerShell, run `git ls-remote --symref origin HEAD refs/heads/main`, `& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider`, and the [Day 2 Replay fixture commands](#day-2-replay-acceptance) to reproduce the baseline. The proposed next task is to define the window boundary, grouping, missing BSSID handling, and cooldown against the existing configuration and alert contract.
+
+### Day 3 rule contract
+
+Date: December 1, 2026, Asia/Saigon.
+
+Completed block 1 with user approval for the [burst rule contract and synthetic decision table](../detection/README.md#management_frame_burst-contract). Events at the older window edge expire. Null BSSIDs stay outside the count when BSSID is in the key. Each group keeps counting during cooldown and can alert on a later eligible event at or after expiry. A lower uptime resets the affected sensor before event filtering. The [configuration reference](../configs/README.md#day-3-detection-configuration) records valid settings. The [Vietnamese learning note](learning/15-day-3-rule-contract.md) includes the flow and a worked example.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Contract and documentation consistency | PASS | Recalculated the counts and alert positions for 12 synthetic scenarios represented by 10 table rows. Checked local links, diagram source structure, and TOML example values. |
+| Host regression suite | PASS | 228 tests passed in the project virtual environment. |
+| Diff and acceptance scope | PASS | `git diff --check` passed. Runtime code, schemas, the TOML template, tests, and acceptance checkboxes have no diff. |
+| Detector and local alert runtime | NOT RUN | Block 1 defines the contract and expected decisions. Runtime evidence belongs to the implementation blocks. |
+
+From the repository root in Windows PowerShell, review the contract and rerun the host baseline.
+
+```powershell
+Get-Content -LiteralPath .\detection\README.md -Encoding UTF8
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+git diff --check
+```
+
+The next proposed task is Day 3 block 2, implement the detector against this contract. Runtime acceptance in section E remains pending implementation and test evidence.
+
+### Day 3 detector prototype
+
+Date: December 1, 2026, Asia/Saigon.
+
+Implemented the TOML loader and in-memory burst evaluator in `detection/config.py` and `detection/burst.py`. The evaluator consumes ordered, validated `ReceivedEvent` envelopes, expires state on sensor uptime, and keeps counting during cooldown. It returns a structured decision with the triggering count and uptime. The [detector guide](../detection/README.md#offline-prototype) demonstrates the API and the [Vietnamese learning note](learning/16-day-3-detector-prototype.md) explains the state and time model.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Focused detector and config pytest | PASS | 28 tests passed. The Replay-to-detector synthetic sequence produced decisions at 1,200 and 1,700 ms with counts 3 and 4. The suite covers independent sensors and groups, null BSSID, lower uptime on a filtered record, zero cooldown, and invalid settings. |
+| Full host pytest | PASS | 256 tests passed on Python 3.14.2. |
+| Replay CLI regression | PASS | The existing CLI and sample config accepted 2 records and exited 0. |
+| Documentation, package dependencies, and diff | PASS | The detector README example printed `Triggered decisions: 0`. Local links, whitespace, `pip check`, and `git diff --check` passed. |
+| Alert writing, Live, RF, and Wazuh | NOT RUN | Block 2 verifies in-memory decisions on offline synthetic input. |
+
+From the repository root in Windows PowerShell, run the following with the project virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_detection.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m collector.replay --config .\configs\replay.example.toml
+```
+
+E01, E02, and E04 have evidence from the rule contract and focused tests. The next proposed task is block 3, verify the remaining decision boundaries and reconcile the documented cases with test evidence.
+
+The [numeric detector walkthrough](learning/16-day-3-detector-prototype.md#ví-dụ-đã-kiểm-thử) shows window membership and decisions for all six records in the synthetic Replay sequence. On December 1, 2026, the focused Replay-to-detector case passed. The interactive diagram also passed checks for all six selections and a browser rendering check.
+
+### Day 3 detector boundary audit
+
+Date: December 1, 2026, Asia/Saigon.
+
+Reviewed the approved rule contract, state transitions, Replay validation boundary, TOML constraints, and existing tests. The [Vietnamese boundary inventory](learning/17-day-3-boundary-audit.md) identifies cases to reuse or add with expected decisions. Key additions are cooldown that outlasts an empty window, a filtered record that advances the sensor clock, independent state across instances, and Replay parity across input formats.
+
+At the audit checkpoint, documentation consistency and `git diff --check` passed. The inventory contained 25 case families after adding coincident window and cooldown boundaries, expiration across groups of one sensor, and an old-session record arriving after restart. Detector test execution followed in the verification step.
+
+### Day 3 detector boundary verification
+
+Date: December 1, 2026, Asia/Saigon.
+
+Expanded the [detector tests](../tests/unit/test_detection.py) from 28 to 61 collected cases on Python 3.14.2. The [25-scenario inventory](learning/17-day-3-boundary-audit.md) maps approved scenarios to verification tests. Tests compare complete decisions and their positions in each input sequence. They cover coincident window and cooldown deadlines, expiration across groups, reset of multiple groups in one sensor, late records, configuration bounds, and Replay format parity. A schema-invalid line at an earlier uptime produces one Replay diagnostic and leaves the detector decision on the next valid record intact.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Focused detector and config pytest | PASS | 61 passed. |
+| Full host pytest | PASS | 289 passed. |
+| Coverage references and diff | PASS | All 25 scenario rows resolve to collected pytest cases. Local links and `git diff --check` passed. |
+| JSON alert output, Live, RF, and Wazuh | NOT RUN | Block 3 verifies in-memory decisions on synthetic Replay input. |
+
+From the repository root in Windows PowerShell, run the suites with the project virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_detection.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+E03 is accepted. The v1 policy can reset on late records because uptime alone cannot distinguish reboot from ordering errors. The next proposed task is block 4, validate and write local alerts from the detector results, then run the independent benign and positive Replay fixtures.
+
+### Day 3 coverage review
+
+Date: December 1, 2026, Asia/Saigon.
+
+Reviewed blocks 1–3 against the rule contract and 25 approved case families. Coverage.py 7.13.4 reported 111/111 executable lines and 40/40 branches in `detection/` in both rounds. The baseline suite detected 20 of 25 selected mutations. All five survivors concerned configuration validation. Added cases for boolean and fractional cooldown values, mutable lists passed to the constructor, and a non-string grouping field. The second round detected all 25 selected mutations with zero invalid runs. Each mutation was loaded in an isolated Python subprocess. [Vietnamese coverage review](learning/18-day-3-coverage-review.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Approved scenarios | PASS | All 25 case families map to collected detector tests. |
+| Focused detector and config pytest | PASS | 66 passed. |
+| Full host pytest | PASS | 294 passed on Python 3.14.2. |
+| Detector line and branch coverage | PASS | `burst.py` 55/55 lines and 14/14 branches. `config.py` 56/56 lines and 26/26 branches. |
+| Targeted mutation check | PASS | 25/25 detected after five configuration cases were added. |
+| JSON alert output, Live, RF, and Wazuh | NOT RUN | This review covers offline detector decisions and configuration. |
+
+From the repository root in Windows PowerShell, run the focused suite and the full regression suite with the project virtual environment. The coverage command uses the host installation of Coverage.py and the project environment for pytest.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_detection.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+$widsCoverageInit = & python -B -c "import coverage; print(coverage.__file__)"
+@'
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import sys
+
+init = Path(sys.argv[1])
+spec = spec_from_file_location("coverage", init, submodule_search_locations=[str(init.parent)])
+coverage = module_from_spec(spec)
+sys.modules["coverage"] = coverage
+spec.loader.exec_module(coverage)
+meter = coverage.Coverage(branch=True, source=["detection"], data_file=None, config_file=False)
+meter.start()
+import pytest
+result = pytest.main(["tests/unit/test_detection.py", "-q", "-p", "no:cacheprovider"])
+meter.stop()
+meter.report(show_missing=True)
+raise SystemExit(result)
+'@ | & .\.venv\Scripts\python.exe -B - $widsCoverageInit
+```
+
+The mutation result applies to the selected variants. The next proposed task is block 4, write privacy-filtered JSON alerts and verify the benign and positive Replay fixtures.
+
+### Day 3 local Replay alerts
+
+Date: December 1, 2026, Asia/Saigon.
+
+Replay optionally loads a detector when `replay.detection_config_path` is configured and writes privacy-filtered security-alert v1 to `alerts.output_path`. The writer validates each line and publishes a completed run as one JSONL snapshot. A run with rejected input lines publishes its valid alerts and returns `1`. A fatal error preserves an existing destination. [PowerShell demo](../collector/README.md#local-security-alert-demo) · [Vietnamese learning note](learning/19-day-3-local-alerts.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Benign PowerShell demo | PASS | 19 accepted records, zero alerts, empty destination, and no raw telemetry file. |
+| Positive PowerShell demo | PASS | 20 accepted records, one alert with `event_count = 20`, `threshold = 20`, `window_ms = 10000`, `bssid = null`, and no raw telemetry file. |
+| Alert and Replay pytest | PASS | 44 passed. Covers both input formats, schema and privacy, reruns, rejected-line status, and preservation on fatal read, validation, or publication errors. |
+| Full host pytest and package dependencies | PASS | 315 passed on Python 3.14.2. `pip check` found no broken requirements. |
+| Count-only Replay compatibility | PASS | The existing example reported `Accepted records: 2`. |
+| Synthetic fixture identifiers | PASS | Fixture address strings are the two locally administered example addresses and the broadcast destination. |
+| Demo artifact, documentation, and diff | PASS | The positive demo file passed alert v1 validation. The benign file was empty and both raw output paths were absent. Local links, the PowerShell recipe, and `git diff --check` passed. |
+| Live, RF, and Wazuh | NOT RUN | This milestone covers local Replay and synthetic inputs. |
+
+The demo wrote its outputs under the ignored `.tmp/day-3-alert-demo-672aa1bd` directory. From the repository root in Windows PowerShell, use the linked demo and rerun the test suites.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_alerts.py tests/unit/test_replay.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+E05, E07, and G03 have supporting evidence. The next proposed workload is Day 4, implement and verify the serial adapter with simulated input.
 
 ### Day 2 Replay input contract review
 
