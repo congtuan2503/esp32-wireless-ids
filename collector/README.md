@@ -18,6 +18,62 @@ Put adapter-specific behavior in the collector and route both inputs through the
 
 Start input changes with the [data flow and framing contract](../docs/ARCHITECTURE.md). Use the [telemetry](../tests/fixtures/telemetry/README.md), [envelope](../tests/fixtures/envelopes/README.md), or [serial](../tests/fixtures/serial/README.md) fixture group that matches the input being tested.
 
+## Live serial adapter
+
+`LiveSettings.from_toml(Path(...))` validates the serial, framing, and reconnect settings before a connection is opened. `iter_live(settings)` opens one connection when iteration begins and yields valid `ReceivedEvent` values in receive order. Use `contextlib.closing` to release the port if the consumer stops before a read fails. The default port factory uses the optional `live` dependency, PySerial. [Live configuration](../configs/README.md#day-4-live-serial-configuration)
+
+The adapter accepts LF and CRLF, requires `WIDS:` at byte zero, and keeps a partial line across read timeouts. It discards oversized lines through their LF before resuming. Each complete candidate line is stamped with host UTC before parsing. The accepted event keeps the original `uptime_ms`. The rejection callback gets a safe parser code or `line_too_long`. If omitted, the adapter logs those codes. Open and read failures raise `LiveSerialError` with a safe `code`. [Serial contract](../docs/ARCHITECTURE.md#live-serial-adapter-contract)
+
+From the repository root in Windows PowerShell, run this smoke example with a simulated connection and a synthetic fixture.
+
+```powershell
+@'
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import Mock
+
+from collector.live import LiveSettings, iter_live
+
+fixture = Path("tests/fixtures/serial/serial.valid.txt")
+record = next(line for line in fixture.read_bytes().splitlines() if line.startswith(b"WIDS:"))
+wire = record + b"\n"
+source = Mock(in_waiting=len(wire))
+source.read.side_effect = [wire]
+settings = LiveSettings(port="SIMULATED", baudrate=115200, timeout_seconds=1.0, max_line_bytes=4096)
+
+with closing(iter_live(settings, open_serial=lambda *_: source)) as events:
+    assert next(events)["telemetry"]["uptime_ms"] == 1200
+source.close.assert_called_once()
+print("Accepted one synthetic telemetry record.")
+'@ | & .\.venv\Scripts\python.exe -B -
+```
+
+To run the [focused Live tests](../tests/unit/test_live.py), use `& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py -q -p no:cacheprovider` from the repository root.
+
+## Live reconnect and detection
+
+Use `iter_live_decisions(settings, rule)` to feed validated events to the existing burst detector and yield `BurstDecision` values. Load `rule` with `BurstConfig.from_toml(Path(...))`. The iterator accepts the same `open_serial`, `clock`, and `on_rejected` arguments as `iter_live`, plus `wait` to substitute a fake delay in tests. Wrap the iterator in `contextlib.closing` when the consumer stops early.
+
+An initial open failure raises `LiveSerialError` immediately. After a read failure, the iterator closes the connection and waits before reopening the same port. Defaults are three attempts per disconnect and a one-second wait before each attempt. `reconnect_attempts = 0` propagates the read failure. Exhausting the attempts raises `LiveSerialError` with code `serial_reconnect_exhausted`. Each reopened connection gets a new framing buffer and detector, clearing the prior window and cooldown even when uptime keeps increasing. Ctrl+C while reading or waiting ends iteration and closes any active connection. [Connection lifecycle](../docs/ARCHITECTURE.md#connection-lifecycle)
+
+From the repository root in Windows PowerShell, run the reconnect acceptance example. The test injects a serial factory and a fake `wait`, sends increasing uptimes across two connections, and expects decisions at 600 and 900 ms with a count of three each.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py::test_reconnect_clears_partial_prefix_and_resets_window_and_cooldown -q -p no:cacheprovider
+```
+
+## Live and Replay parity
+
+From the repository root in Windows PowerShell, run the parity tests over the existing [synthetic burst fixtures](../tests/fixtures/telemetry/README.md).
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py::test_live_and_replay_match_decisions_and_private_alerts -q -p no:cacheprovider
+```
+
+The test reads the same JSONL lines through `iter_replay` and through simulated serial after adding `WIDS:` to each line. Both paths use the same rule and a fixed reception clock. It compares full `BurstDecision` values first, including the triggering uptime. Then the shared alert writer uses a fixed creation clock to produce two byte-identical files in a pytest temporary directory.
+
+The 19-record benign case yields two empty alert files. The 20-record positive case yields one `WIDS-MGMT-BURST` alert per file, triggered at 2,000 ms with `event_count = 20`, `threshold = 20`, and `window_ms = 10000`. The alert passes security-alert v1 and has `evidence.bssid = null`. The temporary directory contains only the two alert files. [Recorded results](../docs/PROGRESS.md#day-4-live-and-replay-parity)
+
 ## Offline Replay
 
 From the repository root in Windows PowerShell, run the module with a TOML configuration path.

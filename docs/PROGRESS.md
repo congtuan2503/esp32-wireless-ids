@@ -1,25 +1,166 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 1, 2026**, Asia/Saigon.
+Last updated: **December 2, 2026**, Asia/Saigon.
 
 ## Current status
+
+**Day 4 complete with simulated serial.** Live and Replay produced the same decisions and privacy-filtered JSONL alerts from identical synthetic telemetry. The Live decision iterator also bounded reconnect and reset framing and detector state on each new connection. [Adapter evidence](#day-4-live-serial-adapter) · [Reconnect evidence](#day-4-live-reconnect) · [Parity evidence](#day-4-live-and-replay-parity)
+
+**Day 4 block 1 serial contract approved and documented.** The contract defines byte limits, timeout behavior, safe diagnostics, and reconnect and shutdown outcomes. [Serial contract evidence](#day-4-serial-contract)
 
 **Day 3 offline Replay alert demo verified.** The benign and positive fixtures produced 0 and 1 schema-valid local alerts. The positive alert contained a null BSSID and both runs kept raw telemetry in memory. [Local alert evidence](#day-3-local-replay-alerts)
 
 **Day 3 block 3 detector boundaries verified (E03).** The detector and Replay checks cover 25 approved case families and verify in-memory burst decisions. The subsequent review caught 25 of 25 targeted mutations after five additional configuration tests. [Boundary verification](#day-3-detector-boundary-verification) · [Coverage review](#day-3-coverage-review)
 
-**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live collection, wireless capture, Wazuh, and CI are pending. [Day 2 acceptance evidence](#day-2-replay-acceptance)
+**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live wireless telemetry, Wazuh, and CI are pending. [Day 2 acceptance evidence](#day-2-replay-acceptance)
 
 ## Start the next session here
 
-**Next workload: Day 4 · Live adapter with simulated serial (4 h estimated).** Use simulated serial to verify the configurable input adapter and shared parser and detection path. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload: Day 5 · Firmware and build (5 h estimated).** Verify the ESP-IDF version and target before implementing the metadata-only firmware. Project day numbers describe milestone order and can span different calendar dates.
+
+Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [open prerequisites](#open-prerequisites). Physical RF validation requires confirmed antenna suitability and authorized lab scope.
 
 1. Read the [repository instructions](../AGENTS.md) and check `git status --short --branch` plus `git log -1 --oneline` from the repository root. The working tree can contain changes beyond the latest commit.
-2. Review the [local Replay alert evidence](#day-3-local-replay-alerts) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 315 Python tests.
-3. Review the [Day 4 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [Live and Replay design](ARCHITECTURE.md#live-and-replay-mode-design) before opening the next task.
+2. Review the [Day 4 parity evidence](#day-4-live-and-replay-parity) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 366 Python tests.
+3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### Day 4 workload planning
+
+Date: December 2, 2026, Asia/Saigon.
+
+Reviewed the Day 3 handoff and split the four-hour Day 4 estimate into serial contract review, adapter implementation, recovery tests, and Live/Replay parity tests. The [Vietnamese workload breakdown](learning/20-day-4-workload-breakdown.md) lists proposed files and exit criteria. Existing local Graphify documentation and generated artifacts were left in the working tree.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| GitHub `main` | PASS | `git ls-remote --symref origin HEAD refs/heads/main` resolved both refs to `5153eed`, matching local `HEAD` and `origin/main`. The first attempt hit sandbox DNS restrictions. A read-only retry succeeded. |
+| Host regression suite | PASS | All 315 tests passed on Python 3.14.2. The project environment imports PySerial 3.5. |
+| Count-only Replay | PASS | `configs/replay.example.toml` accepted two records. |
+| Day 3 synthetic alert demo | PASS | Benign accepted 19 records and wrote zero alerts. Positive accepted 20 and wrote one alert. Both raw output paths were absent. The positive alert independently passed security-alert v1 validation and contained `event_count = 20`, `threshold = 20`, `window_ms = 10000`, and `bssid = null`. The first manual schema check used the wrong schema key and passed after correction to `security-alert`. Artifacts are local under `.tmp/day-3-alert-demo-d98b6f4a`. |
+| Planning documentation | PASS | Checked the four time blocks, local links, interview questions, and documentation-only diff. Acceptance checkboxes retain their previous state. |
+| Day 4 Live adapter, hardware/RF, and Wazuh | NOT RUN | This session verified the offline baseline and planned Day 4. Simulated Live implementation and its evidence are pending. |
+
+From the repository root in Windows PowerShell, run `git ls-remote --symref origin HEAD refs/heads/main`, `& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider`, and the [synthetic alert demo](../collector/README.md#local-security-alert-demo) to reproduce the baseline.
+
+The proposed next task is to define the Day 4 serial framing, timeout, and connection lifecycle expectations as concrete test cases.
+
+### Day 4 prototype walkthrough
+
+Date: December 2, 2026, Asia/Saigon.
+
+Expanded the [Vietnamese Day 4 note](learning/20-day-4-workload-breakdown.md) with the purpose of the simulated serial prototype, the role of each work block, and a worked example distinguishing a read timeout from a reconnect. Repository cross-references and `git diff --check` passed. Runtime tests were not run for this documentation walkthrough. The serial contract review is the next planned work block.
+
+### Day 4 serial contract
+
+Date: December 2, 2026, Asia/Saigon.
+
+Completed block 1 after user approval. The [Live serial adapter contract](ARCHITECTURE.md#live-serial-adapter-contract) adds a flowchart and 12 expected outcomes for simulated serial input. The byte limit includes the prefix and excludes LF or CRLF. Timeouts preserve partial lines. A transport failure after initial connection clears framing and detector state before a bounded reconnect. The [configuration guide](../configs/README.md#day-4-live-serial-configuration) and template document three reopen attempts with a one-second wait before each attempt. The [Vietnamese Day 4 note](learning/20-day-4-workload-breakdown.md) records the decisions and the reasoning behind them.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Contract and sample configuration | PASS | Verified 12 documented outcomes, Markdown references, diagram source, approved TOML settings, and the fixture byte-length example with LF and CRLF. The shared parser accepts the sample JSON body both before and after adding one whitespace byte. |
+| Existing host pytest | PASS | 315 tests passed, including the TOML template checks and the existing parser and Replay suites. |
+| Diff and scope | PASS | `git diff --check` passed. The changes cover the contract, configuration example, and project records. |
+| Live adapter, physical serial/RF, and Wazuh | NOT RUN | Block 1 defines expected behavior. The adapter and simulated serial tests are planned for later Day 4 blocks. D01, D03, and D05 remain open. |
+
+From the repository root in Windows PowerShell, run:
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+git diff --check
+```
+
+The next proposed task is Day 4 block 2, implement the configurable Live adapter against the approved framing and timestamp cases.
+
+### Day 4 serial contract coverage review
+
+Date: December 2, 2026, Asia/Saigon.
+
+Compared the approved framing, validation, configuration, reconnect, shutdown, and diagnostic behavior with the test expectations. Expanded the [simulated serial matrix](ARCHITECTURE.md#expected-outcomes-for-simulated-serial-input) from 12 to 21 scenarios. The additions make record ordering, byte boundaries, recovery during discard, settings validation, non-default retry behavior, and operator cancellation independently observable. The [Vietnamese review note](learning/20-day-4-workload-breakdown.md) walks through the reconnect example.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Contract coverage and examples | PASS | Reviewed 21 documented scenarios, checked TOML defaults and LF/CRLF and UTF-8 byte counts, and verified the referenced sections. With synthetic envelopes and fresh detector state, the expected decisions are at 600 and 900 ms with count 3. Carrying either the previous window or cooldown changes that result. |
+| Existing host pytest | PASS | 315 tests passed with `.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider` from the repository root. |
+| Diff | PASS | `git diff --check` passed. The audit updates documentation. |
+| Simulated Live tests and hardware validation | NOT RUN | This audit verifies the contract and existing components. The serial adapter and its tests are planned for blocks 2–4. D01, D03, and D05 remain open. |
+
+The proposed next task is to implement the block 2 adapter and use the matrix to select focused framing, timestamp, and configuration tests.
+
+### Day 4 Live serial adapter
+
+Date: December 2, 2026, Asia/Saigon.
+
+Implemented [`LiveSettings` and `iter_live`](../collector/live.py) for one serial connection. The API loads the transport and framing settings from TOML, reads bounded chunks, timestamps complete prefixed lines before shared validation, and yields `ReceivedEvent` in receive order. A `LiveSerialError` reports open and read failures by code. Closing the iterator releases the port. [Simulated smoke example](../collector/README.md#live-serial-adapter) · [Vietnamese learning note](learning/20-day-4-workload-breakdown.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Focused Live pytest | PASS | 29 tests cover TOML validation, configured port arguments, LF and CRLF at the line limit, split prefixes and timeouts, multiple records per read, oversized record recovery, safe diagnostics, timestamp ordering, and port closure. The default PySerial factory was exercised with a simulated port. |
+| Framing comparison | PASS | 800 seeded synthetic streams with varying byte limits and chunk boundaries matched a line-based reference for accepted telemetry and reason codes. |
+| PowerShell smoke example | PASS | The documented recipe accepted one synthetic record and verified one close call. |
+| Full host pytest | PASS | 344 passed on Python 3.14.2, up from the 315-test baseline. |
+| Documentation and diff | PASS | Local links, the runnable example, and `git diff --check` passed. |
+| Reconnect, Live/Replay parity, physical ESP32/RF, and Wazuh | NOT RUN | Block 2 covers a simulated single connection. Reconnect and parity have separate work blocks. Hardware and SIEM evidence are pending. |
+
+From the repository root in Windows PowerShell, run the following commands with the project virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+The next proposed task is block 3. Implement and verify bounded reconnect and reset the connection and detector state across simulated transport failures.
+
+### Day 4 Live reconnect
+
+Date: December 2, 2026, Asia/Saigon.
+
+Implemented [`iter_live_decisions`](../collector/live.py) to run the existing burst detector over Live input. `LiveSettings` validates the two reconnect values and uses three attempts and a one-second delay when they are omitted. Each read failure closes its connection before retry. Each new connection starts with fresh framing and detector state. Exhausted reopen attempts raise `serial_reconnect_exhausted`. Ctrl+C stops iteration during a read or retry wait. [API guidance](../collector/README.md#live-reconnect-and-detection) · [Vietnamese learning note](learning/20-day-4-workload-breakdown.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Reconnect acceptance scenario | PASS | Simulated loss mid-line and success on the second reopen. The old port closed before the first wait. The old line's suffix produced no event. Increasing uptime across the reconnect produced only the decisions at 600 and 900 ms, each with count 3. |
+| Focused Live pytest | PASS | 49 passed, covering the prior adapter behavior plus retry settings, failed opens, exhausted or disabled retries, discard reset, and shutdown during reads or waits. The wait and all serial connections were simulated. |
+| Full host pytest | PASS | 364 passed on Python 3.14.2, up from the 344-test baseline. |
+| Documentation and diff | PASS | The documented targeted command passed. Local links and `git diff --check` passed. |
+| Live/Replay parity, physical ESP32/RF, and Wazuh | NOT RUN | Block 3 verifies the Live lifecycle with simulated serial. Parity, hardware, and SIEM validation have separate scopes. |
+
+From the repository root in Windows PowerShell, run the following commands with the project virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+The next proposed task is block 4. Compare Live and Replay decisions and privacy-filtered alerts with identical synthetic telemetry and controlled clocks.
+
+### Day 4 Live and Replay parity
+
+Date: December 2, 2026, Asia/Saigon.
+
+The [parity tests](../tests/unit/test_live.py) feed the existing benign and positive JSONL fixtures through `iter_replay` and a simulated serial connection using `iter_live_decisions`. Both paths use the same rule and fixed reception clock. The existing alert writer uses a separate fixed creation clock. [Reproduction command](../collector/README.md#live-and-replay-parity) · [Vietnamese learning note](learning/20-day-4-workload-breakdown.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Benign parity | PASS | Both paths processed 19 records without rejections and returned zero decisions. Both alert files were empty. |
+| Positive parity | PASS | Both paths processed 20 records without rejections and returned exactly one matching `WIDS-MGMT-BURST` decision at 2,000 ms. Event count and threshold were both 20. The window was 10,000 ms. |
+| Alert schema and privacy | PASS | Both pairs of alert files were byte-identical. The positive alert passed security-alert v1 and had `evidence.bssid = null`. Each test directory contained only the two expected alert files. Eight existing Replay CLI privacy and alert tests passed across both input formats. |
+| Live suite and full host pytest | PASS | 51 Live tests and 366 total tests passed on Python 3.14.2. |
+| Documentation and diff | PASS | Verified local links, the parity test command, and `git diff --check`. |
+| Physical Live, firmware build, and Wazuh | NOT RUN | This task verifies Day 4 behavior with simulated serial and synthetic Replay data. |
+
+D01 is supported by the configurable [Live adapter tests](#day-4-live-serial-adapter). D03 is supported by parity across both input adapters. D05 is supported by [Live error and shutdown tests](#day-4-live-reconnect) and [Replay file and input error tests](#day-2-replay-acceptance).
+
+From the repository root in Windows PowerShell, run the following commands with the project virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live.py::test_live_and_replay_match_decisions_and_private_alerts -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+The proposed next task is the Day 5 environment check for the ESP-IDF version and ESP32 build target.
 
 ### Day 2 exit evidence
 

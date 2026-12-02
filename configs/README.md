@@ -4,15 +4,28 @@ The Replay CLI reads `replay.input_path` and `replay.input_format`. A configured
 
 | Template | Settings |
 | --- | --- |
-| [Live](live.example.toml) | Serial device, baud rate, read timeout, and the alert output path. |
+| [Live](live.example.toml) | Serial port, baud rate, read timeout, line limit, and reconnect settings. |
 | [Replay](replay.example.toml) | Explicit input format, project-relative fixture path, pacing, and the alert output path. |
 | [Detection](detection.example.toml) | Rule ID, subtype, window, threshold, grouping, cooldown, and severity. |
 
 Copy a template to `configs/<name>.local.toml` for local edits; local files are ignored by Git. Do not insert credentials into tracked files. Paths are portable and will resolve relative to the repository root, not the config file directory. A future CLI must establish the root explicitly when launched elsewhere.
 
-`CHANGE_ME` requires a chosen serial port (the user's current hint is COM4). The serial baud rate must match the future firmware. `max_line_bytes` bounds the planned framing buffer. Prefix `WIDS:` is part of the protocol and is not user-selectable.
-
 Replay alert output requires `persist_identifiers = false` and `capture_payload = false`, which are the defaults when omitted. The writer sets `evidence.bssid` to `null`. The detector may use BSSID in memory for grouping. Offline fixtures contain synthetic identifiers. Future identifier retention requires a reviewed sanitization policy.
+
+## Day 4 Live serial configuration
+
+The [Live template](live.example.toml) illustrates settings for the approved adapter contract. `WIDS:` is a fixed wire prefix. [Framing and reconnect examples](../docs/ARCHITECTURE.md#live-serial-adapter-contract)
+
+| Setting | Template value | Meaning |
+| --- | --- | --- |
+| `serial.port` | `"CHANGE_ME"` | Replace the placeholder with the selected port in local configuration. Reconnect uses the same configured port. |
+| `serial.baudrate` | `115200` | Positive integer. Match the device's UART baud rate. |
+| `serial.timeout_seconds` | `1.0` | Positive finite read timeout in seconds. A timeout leaves any partial line in the current connection's buffer. |
+| `collector.max_line_bytes` | `4096` | Positive integer limit on bytes before the terminator, including the five-byte `WIDS:` prefix for telemetry. LF and CRLF are both excluded. A line at the limit can reach the parser. |
+| `serial.reconnect_attempts` | `3` | Nonnegative integer count of reopen attempts after a disconnect. `0` ends the run on disconnect. An initial open failure ends the run immediately. |
+| `serial.reconnect_delay_seconds` | `1.0` | Nonnegative finite wait in seconds before each reopen attempt. |
+
+Reject an empty port, the unresolved `CHANGE_ME` placeholder, or values outside these constraints before opening the serial port. Report configuration errors without echoing input values.
 
 ## Day 3 detection configuration
 

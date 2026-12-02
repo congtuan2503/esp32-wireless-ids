@@ -1,4 +1,4 @@
-# Design template only: no config loader or live runner exists in Task 1.
+# Design template for the approved Day 4 Live serial contract.
 [collector]
 mode = "live"
 sensor_id = "lab-sensor-01"
@@ -9,7 +9,8 @@ max_line_bytes = 4096
 port = "CHANGE_ME"
 baudrate = 115200
 timeout_seconds = 1.0
-prefix = "WIDS:"
+reconnect_attempts = 3
+reconnect_delay_seconds = 1.0
 
 [alerts]
 output_path = "logs/security-alerts.jsonl"

@@ -81,21 +81,78 @@ The two routes into the privacy filter represent optional event recording and de
 
 ## Firmware wire framing
 
-UTF-8 serial output uses exactly one event per LF-terminated line; accept CRLF by removing the line terminator. The prefix must start at byte zero:
+UTF-8 serial output uses exactly one event per LF-terminated line. The adapter also accepts CRLF. The exact ASCII prefix `WIDS:` begins at byte zero, as in this synthetic record.
 
 ```text
 WIDS:{"schema_version":"1.0","sensor_id":"lab-sensor-01","uptime_ms":1200,"channel":6,"rssi":-47,"frame_subtype":"deauthentication","src_mac":"02:00:00:00:00:01","dst_mac":"ff:ff:ff:ff:ff:ff","bssid":"02:00:00:00:00:01"}
 ```
 
-The future collector will:
+The [serial fixtures](../tests/fixtures/serial/README.md) contain valid and invalid wire examples. The [Live serial adapter contract](#live-serial-adapter-contract) defines how the host handles these records.
 
-1. Read a bounded complete line. Limit bytes before JSON decoding; discard an oversized record through its newline so fragments do not become records.
-2. Ignore blank/debug lines that do not start with the exact ASCII `WIDS:` prefix. Never persist their contents. Leading spaces, log prefixes, and embedded `WIDS:` do not qualify.
-3. Sample host UTC reception time immediately after receiving the complete prefixed line, before validation; retain it only if the event is valid.
-4. Remove exactly one prefix and pass the complete JSON bytes to `collector.parser.parse_telemetry`. The shared parser checks UTF-8, rejects empty or truncated JSON, duplicate keys, non-finite literals and multiple JSON values, and validates the decoded value against telemetry v1. See the [collector guide](../collector/README.md) for the error codes.
-5. Attach reception metadata in a separate envelope and feed the shared detection path. Count failures by safe reason codes without logging raw input or complete validation exceptions.
+## Live serial adapter contract
 
-The [serial fixtures](../tests/fixtures/serial/README.md) contain wire examples with `WIDS:` framing. Select `serial_text` when replaying this format once its adapter is implemented.
+This contract defines the planned Day 4 Live adapter and the expected outcomes for simulated serial tests. [Configuration settings](../configs/README.md#day-4-live-serial-configuration)
+
+### Framing and validation
+
+- Process bytes in receive order. An empty read after a timeout leaves any partial line in the current connection's buffer. Only LF completes a line. Remove LF and the immediately preceding CR, when present.
+- Apply `collector.max_line_bytes` before JSON decoding. Count bytes between terminators, including `WIDS:` and all JSON bytes. Exclude LF or CRLF. A CR at the limit can remain pending until the next byte determines whether it belongs to a CRLF terminator. When a line exceeds the limit, discard bytes through its LF, then continue with any remaining bytes from the same read.
+- Ignore blank and non-prefixed lines, including lines with leading spaces or an embedded `WIDS:`. Keep diagnostics free of debug text and record contents. Count an oversized telemetry line once, and use safe reason codes or counters for parser and transport failures.
+- When a complete, in-limit prefixed line arrives, sample aware host UTC before validation. Remove exactly one `WIDS:` and pass the remaining bytes to `collector.parser.parse_telemetry`. If validation succeeds, attach `received_at` in a separate `ReceivedEvent`, keep `telemetry.uptime_ms` as received and pass the envelope to the shared detector. See the [parser error codes](../collector/README.md).
+
+### Connection lifecycle
+
+Validate the documented [Live serial settings](../configs/README.md#day-4-live-serial-configuration) before opening the port. Open the configured port with the configured baud rate and read timeout. If the initial open fails, report an I/O failure and end the run. After a read indicates a transport failure, close the port and clear the framing buffer, any state for discarding an oversized line, and the detector's windows and cooldowns for the connection. Reopen the same configured port. Wait `serial.reconnect_delay_seconds` before each of up to `serial.reconnect_attempts` reopen attempts. A successful reopen starts a fresh session. If retries are disabled or exhausted, end the run with an I/O failure. An operator stop such as Ctrl+C cancels pending retries, discards incomplete input, and closes any open port.
+
+```mermaid
+flowchart TD
+    Read["Read serial bytes or process bytes already read"] --> Frame{"Framing outcome"}
+    Frame -->|"Incomplete line or timeout"| Keep["Keep partial bytes for this connection"]
+    Keep --> Read
+    Frame -->|"Over limit"| Discard["Discard through LF and resume framing"]
+    Discard --> Read
+    Frame -->|"Complete line"| Prefix{"WIDS: at byte zero?"}
+    Prefix -->|"No"| Read
+    Prefix -->|"Yes"| Parse["Sample UTC and call the shared parser"]
+    Parse -->|"Valid"| Event["Pass ReceivedEvent to the detector"]
+    Event --> Read
+    Parse -->|"Invalid"| Reason["Report a safe error code"]
+    Reason --> Read
+    Read -->|"Transport failure"| Reset["Close port and clear framing and detector state"]
+    Reset --> Retry["Retry the configured port within the attempt limit"]
+    Retry -->|"Reopened"| Read
+    Retry -->|"Disabled or exhausted"| Stop["End with I/O failure"]
+```
+
+### Expected outcomes for simulated serial input
+
+Use synthetic telemetry from the [serial fixtures](../tests/fixtures/serial/README.md). For a framing boundary case, set the line limit to the fixture's byte length before the terminator and add one whitespace byte after its JSON to produce a valid JSON body one byte over the limit.
+
+Use an injected clock for reception timestamps and a fake wait for reconnect delays. Where a scenario checks diagnostics, verify that synthetic input text and exception messages are absent.
+
+| Input or condition | Expected outcome |
+| --- | --- |
+| Valid `WIDS:` record with LF or CRLF | Sample the injected UTC clock before calling the parser. Emit one `ReceivedEvent` with that time and unchanged telemetry. |
+| Prefix split across reads with an empty timeout read between them | Retain the partial prefix in the same connection without reopening the port. Emit one event when the valid line completes. |
+| One read contains two valid complete lines and the start of a third | Emit two events in receive order with one UTC sample per line. Emit the third only after its LF arrives. |
+| Blank line, debug line, leading space, or embedded `WIDS:` | Ignore the line without sampling UTC or calling the parser. Continue framing the stream. |
+| Prefixed invalid JSON or schema-invalid JSON followed by a valid line | Sample UTC before parsing each line. Report the shared parser's safe error code for the invalid line. Emit only the valid line's event. |
+| Valid line exactly at the limit, with the CR and LF split across reads | Emit one event after LF. The CRLF bytes do not consume the line budget. |
+| At the byte limit, a pending CR is followed by a non-LF byte | The CR counts toward the line. Discard through the next LF and count one oversized telemetry line. |
+| Prefixed line one byte over the limit, followed by a valid line in the same read | Count one oversized line and emit the following valid event. |
+| A prefixed line exceeds the limit in UTF-8 bytes while its character count is within it | Discard as oversized before sampling UTC or calling the parser. |
+| Oversized debug line followed by a valid prefixed line | Discard the debug line without exposing its contents or counting it as rejected telemetry. Emit the following valid event. |
+| Oversized prefixed line with an empty timeout read and a second `WIDS:` before its LF | Keep discarding through LF across the timeout. Count one oversized line and resume framing at the next line. |
+| Unresolved port placeholder or invalid timeout, line limit, or retry value | Report a safe configuration error before trying to open the port. |
+| Initial open fails | Report the open failure and end the run with zero reopen attempts. |
+| Transport fails mid-line and the port reopens on the second attempt | Default settings wait one second before each of two attempts. The new session starts with empty framing state and detector windows and cooldowns, including when sensor uptime increases. |
+| Transport fails while the adapter is discarding an oversized line | A successful reopen clears discard state so the new session's first complete valid line is accepted. |
+| Reconnect between increasing uptimes with an active window and cooldown | With threshold `3`, window `1000 ms`, and cooldown `1000 ms`, feed `100`, `400`, `600 ms` before reconnect and `700`, `800`, `900 ms` after it for the same sensor and group. Expect alerts only at `600` and `900 ms`, each with a count of `3`. |
+| Transport fails and reopen attempts all fail | Default settings wait one second before each of exactly three attempts, then end with an I/O failure. |
+| Non-default port, baud rate, read timeout, and retry policy | Both initial open and reopen use the configured serial settings. A policy of one attempt with a `0.25` second delay waits once for that duration, then tries once and ends with an I/O failure if the reopen fails. |
+| Transport fails with `reconnect_attempts = 0` | End with an I/O failure without scheduling a reopen. |
+| Ctrl+C with a partial line in the buffer | End the run and close the port. Discard the partial line without emitting an event or scheduling a reopen. |
+| Ctrl+C while waiting to reconnect | Cancel the next reopen and end the run with the port closed. |
 
 ## Telemetry contract 1.0
 
@@ -162,7 +219,7 @@ Detection windows will use sensor `uptime_ms` within a sensor session in both mo
 | Rule time | Sensor uptime within session. | Same uptime/session policy, independent of replay speed. |
 | Ordering | Receive order; clear state on reconnect/lower uptime. | File order; lower uptime clears state as a session boundary. |
 | Pacing | Input arrival rate. | Default no delay; future pacing may follow nonnegative uptime deltas. |
-| Error reporting | Safe counters, explicit I/O errors/reconnect policy. | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
+| Error reporting | Safe counters and [bounded reconnect](#connection-lifecycle). | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
 
 The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. The detector uses sensor uptime for decisions. Replay parity tests should compare decisions and evidence with a controlled clock.
 
