@@ -6,7 +6,7 @@ The versioned schemas, strict parsers, both JSONL Replay formats, burst detector
 
 | Component | Responsibility | Current state |
 | --- | --- | --- |
-| `firmware/` | Observe allowed management frames and emit minimal metadata. | ESP-IDF skeleton only; no Wi-Fi calls. |
+| `firmware/` | Observe allowed management frames and emit minimal metadata. | Passive receiver and UART serializer implemented. Physical receiver validation is pending. |
 | `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding, both Replay formats, and local Replay alert output implemented. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
 | `detection/` | Evaluate validated events with configurable rules and emit alerts. | Burst detector returns in-memory decisions. |
@@ -88,6 +88,10 @@ WIDS:{"schema_version":"1.0","sensor_id":"lab-sensor-01","uptime_ms":1200,"chann
 ```
 
 The [serial fixtures](../tests/fixtures/serial/README.md) contain valid and invalid wire examples. The [Live serial adapter contract](#live-serial-adapter-contract) defines how the host handles these records.
+
+The ESP32 receiver filters management frames on one configured 2.4 GHz primary channel and checks the configured lab BSSID before making a metadata copy. A short header, an unsupported subtype, an RX error, and a BSSID mismatch are discarded. Wildcard and unassigned BSSIDs are outside this sensor scope. `uptime_ms` comes from the sensor clock when the callback handles the frame. A bounded FIFO passes metadata by value to the application task. At capacity the newest event is dropped and counted. The application task builds each LF-terminated line before writing to the UART console. Loss counters appear as non-prefixed diagnostics.
+
+The default firmware configuration leaves RF off. Coverage follows the selected channel and BSSID. The receiver filters on the declared frame address, with transmitter authenticity unverified. See the [threat model](THREAT_MODEL.md) for visibility limits and the [firmware guide](../firmware/README.md#offline-sensor-checks) for synthetic verification.
 
 ## Live serial adapter contract
 

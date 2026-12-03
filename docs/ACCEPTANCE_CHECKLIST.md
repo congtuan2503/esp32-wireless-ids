@@ -25,12 +25,12 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 
 ## C — ESP32 passive sensor
 
-- [ ] C01 — Firmware builds for the verified ESP32 target with the installed compatible ESP-IDF API.
-- [ ] C02 — Firmware performs only passive management-frame observation; no attack transmission or packet injection is implemented.
-- [ ] C03 — Only required metadata is emitted; credentials and user payloads are not collected or serialized.
-- [ ] C04 — Capture, buffering, and serialization responsibilities are separated; truncation and drop behavior are documented and checked.
-- [ ] C05 — Serial telemetry is valid versioned JSONL and distinguishable from device diagnostics.
-- [ ] C06 — Channel strategy, coverage gaps, and sensor limitations are documented.
+- [x] C01 — Firmware builds for the verified ESP32 target with the installed compatible ESP-IDF API. [Clean build evidence](PROGRESS.md#day-5-block-3-clean-build-and-wire-contract)
+- [x] C02 — Firmware performs only passive management-frame observation; no attack transmission or packet injection is implemented. [Firmware source review](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
+- [x] C03 — Only required metadata is emitted; credentials and user payloads are not collected or serialized. [Metadata review and synthetic output](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
+- [x] C04 — Capture, buffering, and serialization responsibilities are separated; truncation and drop behavior are documented and checked. [Native C checks](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
+- [x] C05 — Serial telemetry is valid versioned JSONL and distinguishable from device diagnostics. [Offline wire-format check](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
+- [x] C06 — Channel strategy, coverage gaps, and sensor limitations are documented. [Device and detection limits](THREAT_MODEL.md#device-and-detection-limits)
 - [ ] C07 — An antenna-authorized hardware run demonstrates actual telemetry with recorded, sanitized evidence.
 
 ## D — Collector and Replay Mode
@@ -74,6 +74,6 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. Day 4 verified the Live adapter, reconnect, and Live/Replay parity with simulated serial. The recorded SDK setup and scaffold build support B01. Passive sensor firmware, physical Live, SIEM, CI, and benchmarks require separate evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. Day 4 verified the Live adapter, reconnect, and Live/Replay parity with simulated serial. The recorded SDK setup and scaffold build support B01. Day 5 accepted C01–C06 from clean builds, source review, synthetic tests, and coverage documentation. Physical Live, SIEM, CI, and benchmarks require further evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
 
-The [UART-only smoke test](PROGRESS.md#uart-only-smoke-test) passed on the physical board using a synthetic record. C05 and C07 retain their passive sensor acceptance criteria.
+The [earlier UART-only smoke test](PROGRESS.md#uart-only-smoke-test) used a synthetic record on the physical board. C05 records offline wire compatibility for the current C serializer. C07 and G04 track actual sensor reception and physical UART evidence.

@@ -41,7 +41,8 @@ Trust boundaries:
 ## Device and detection limits
 
 - ESP32-WROOM-32U supports 2.4 GHz 802.11 b/g/n; it does not provide 5/6 GHz observation. It uses an external antenna connector. See the [Espressif module datasheet](https://documentation.espressif.com/esp32-wroom-32d_esp32-wroom-32u_datasheet_en.html).
-- One radio cannot continuously observe every channel at once. A future channel strategy must document dwell time and missed-coverage intervals.
+- The MVP listens on one configured 2.4 GHz primary channel and retains supported management frames whose declared BSSID matches the lab AP. A channel or BSSID change on the hotspot requires verifying the new values against the sensor configuration. Observations on other channels or BSSIDs and management frames with wildcard BSSIDs are outside its scope.
+- The FIFO drop counter measures events discarded at the firmware queue. RF and driver losses can occur before an event reaches that queue.
 - Memory, CPU, serial capacity, interference, signal strength, and driver filtering constrain visibility. This is not a full packet-capture appliance.
 - Management metadata and RSSI are indicators; neither proves transmitter identity, attacker location, attack intent, or successful compromise.
 - No user payload is collected, so payload-level analysis is outside scope. No SSID baseline is collected in v1, so do not claim general Evil Twin detection.

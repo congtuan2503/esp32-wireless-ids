@@ -24,5 +24,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [18](18-day-3-coverage-review.md) | Line and branch coverage, targeted mutations, and configuration test gaps. |
 | [19](19-day-3-local-alerts.md) | Alert v1 mapping, privacy, and atomic Replay snapshots. |
 | [20](20-day-4-workload-breakdown.md) | Simulated serial workload, framing, reconnect, and Live/Replay parity. |
+| [21](21-day-5-workload-breakdown.md) | Day 5 firmware workload, bounded buffering, and build and Live evidence. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

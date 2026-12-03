@@ -1,0 +1,39 @@
+menu "ESP32-WIDS passive sensor"
+
+    config WIDS_LIVE_RX
+        bool "Start the passive receiver at boot"
+        depends on ESP_CONSOLE_UART
+        default n
+        help
+            The standard build leaves Wi-Fi off. The receiver is scoped to an
+            authorized 2.4 GHz lab AP and requires a suitable external antenna.
+
+    if WIDS_LIVE_RX
+        config WIDS_SENSOR_ID
+            string "Logical sensor ID"
+            default "lab-sensor-01"
+            help
+                Use 1 to 64 ASCII letters, digits, underscores, or hyphens.
+                Start with a letter or digit.
+
+        config WIDS_LAB_CHANNEL
+            int "Primary channel of the lab AP"
+            range 1 13
+            default 6
+            help
+                Select a channel permitted by the lab's regulatory settings.
+
+        config WIDS_LAB_BSSID
+            string "Lab AP BSSID (six colon-separated hexadecimal octets)"
+            default ""
+            help
+                Supply the authorized unicast BSSID in local configuration.
+                Invalid or empty values prevent receiver startup.
+
+        config WIDS_QUEUE_DEPTH
+            int "Number of pending telemetry events"
+            range 1 256
+            default 32
+    endif
+
+endmenu

@@ -1,9 +1,17 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 2, 2026**, Asia/Saigon.
+Last updated: **December 3, 2026**, Asia/Saigon.
 
 ## Current status
+
+**Day 5 offline verification complete.** C01–C06 have build, source review, synthetic test, or documentation evidence. Physical Live remains pending. [Block 4 evidence](#day-5-block-4-offline-firmware-evidence)
+
+**Day 5 block 3 verified.** Both clean builds passed on ESP-IDF `v6.1.1` and the firmware's synthetic wire output passed the existing Live adapter. C01 has build evidence. [Build and contract evidence](#day-5-block-3-clean-build-and-wire-contract)
+
+**Day 5 block 2 implemented and verified offline.** The passive sensor filters to one lab channel and BSSID, queues metadata, and writes telemetry v1 over UART. The ESP32 builds and native C checks passed. [Firmware evidence](#day-5-block-2-passive-sensor-firmware)
+
+**Day 5 block 1 complete.** A fresh scaffold build passed on ESP-IDF `v6.1.1` for `esp32` with 4 MB flash configured. [Build baseline evidence](#day-5-block-1-esp-idf-scaffold-baseline)
 
 **Day 4 complete with simulated serial.** Live and Replay produced the same decisions and privacy-filtered JSONL alerts from identical synthetic telemetry. The Live decision iterator also bounded reconnect and reset framing and detector state on each new connection. [Adapter evidence](#day-4-live-serial-adapter) · [Reconnect evidence](#day-4-live-reconnect) · [Parity evidence](#day-4-live-and-replay-parity)
 
@@ -17,7 +25,7 @@ Last updated: **December 2, 2026**, Asia/Saigon.
 
 ## Start the next session here
 
-**Next workload: Day 5 · Firmware and build (5 h estimated).** Verify the ESP-IDF version and target before implementing the metadata-only firmware. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload: Day 6 · Wazuh integration (4.5 h estimated).** Start with local JSON alert collection configuration, rule mapping, and a synthetic fixture. Private lab access is required for Agent, Manager, and Dashboard verification. Physical sensor verification can resume when the RF prerequisites are confirmed. Project day numbers describe milestone order and can span different calendar dates.
 
 Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [open prerequisites](#open-prerequisites). Physical RF validation requires confirmed antenna suitability and authorized lab scope.
 
@@ -26,6 +34,143 @@ Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-crit
 3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### Day 5 block 4 offline firmware evidence
+
+December 3, 2026, Asia/Saigon.
+
+Reviewed the passive sensor against C02–C06 and strengthened the simulated serial check in `tests/firmware/verify_sensor_wire.py`. The check places firmware-style diagnostics before and after one record emitted by the production C serializer. It splits the record across reads, including a timeout between the two parts of the prefix. [Checklist](ACCEPTANCE_CHECKLIST.md#c--esp32-passive-sensor) · [Vietnamese learning note](learning/21-day-5-workload-breakdown.md#block-4-nghiệm-thu-offline)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| C02 passive receiver source review | PASS | The firmware selects `WIFI_MODE_NULL`, limits its receive filter to management frames, and applies the configured channel and BSSID. Source review found no application path for transmit, association, or active scanning. See `source-review.log`. |
+| C03 metadata and C04 capture boundaries | PASS | Source review traced the header address copies and driver metadata through a fixed-capacity FIFO into the C serializer. The native Zig test executable passed the header truncation, BSSID filtering, FIFO ordering and overflow, and serializer buffer tests. The host assertion compares all nine telemetry v1 fields. See `native-build.log` and `wire.log`. |
+| C05 offline wire framing | PASS | The Live adapter emitted exactly one event with `uptime_ms = 1200` and the expected fixed UTC `received_at`. It ignored both diagnostic lines, called the reception clock once, and reported zero parser rejections. This check covers C serializer output and simulated serial. See `wire.log`. |
+| C06 coverage and limits | PASS | The [device limits](THREAT_MODEL.md#device-and-detection-limits) describe the fixed channel and one-BSSID scope, and distinguish queue overflow from losses before enqueue. |
+| Python regression suite | PASS | `366 passed`. See `pytest.log`. |
+| Documentation and checklist | PASS | Verified evidence links, acceptance items, PowerShell reproduction syntax, and `git diff --check`. |
+| Repeat ESP32 compilation | SKIPPED | This block changed the host verifier and documentation. C01 retains the [clean builds](#day-5-block-3-clean-build-and-wire-contract) for the same firmware source. |
+| Physical UART, ESP32 runtime and Live RF | NOT RUN | Block 4 was approved for offline verification. The lab prerequisites and C07/G04 physical evidence remain pending. |
+
+Logs are under `.tmp/day-5-block-4/`. From the repository root in Windows PowerShell, reproduce the offline check with the native test executable from this block. The [firmware guide](../firmware/README.md#offline-sensor-checks) provides the command to rebuild it with a native C compiler.
+
+```powershell
+$coreTest = '.\.tmp\day-5-block-4\test_sensor_core.exe'
+& .\.venv\Scripts\python.exe -B .\tests\firmware\verify_sensor_wire.py $coreTest
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+```
+
+The proposed next workload is Day 6, starting with the local Wazuh JSON collection configuration and synthetic rule fixture. The ESP32 physical Live check remains a separate follow-up after antenna confirmation.
+
+### Day 5 block 3 clean build and wire contract
+
+December 3, 2026, Asia/Saigon.
+
+Rebuilt the Block 2 firmware in two fresh output directories with ESP-IDF `v6.1.1`. Both builds used copies of the board configuration for `esp32` with 4 MB flash. The original `firmware/sdkconfig` matched its starting SHA-256. Build logs, config inputs, binaries, and checked image metadata are under `.tmp/day-5-block-3/`. [Vietnamese learning note](learning/21-day-5-workload-breakdown.md#block-3-build-sạch-và-hợp-đồng-telemetry)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Clean default build | PASS | The input contains no `CONFIG_WIDS_*` override. Kconfig generated `# CONFIG_WIDS_LIVE_RX is not set`. Build exited `0` and produced a 142,208-byte image. ELF inspection confirmed the Xtensa target and the RF-off profile. |
+| Clean receiver compile build | PASS | A separate synthetic BSSID profile built and linked the receiver for `esp32`. Build exited `0` and produced a 652,960-byte image. `flasher_args.json` confirms 4 MB flash for both profiles. The checked image hashes and link results are in `build-evidence.jsonl`. |
+| Initial native C compile | FAIL | Zig reported `Unexpected` from the sandboxed compiler invocation. The log is `native-build.log`. |
+| Native C compile and wire check retry | PASS | Zig `0.15.2` built the test executable outside the sandbox. The C process checked short headers, FIFO overflow, serializer buffer boundaries and valid output. One LF-terminated synthetic `WIDS:` record passed the existing Live adapter and schema with `uptime_ms = 1200` and a host UTC `received_at`. See `native-retry.log` and `wire.log`. |
+| Python regression suite | PASS | `366 passed`. See `pytest.log`. |
+| Documentation and checklist | PASS | Verified the evidence links, PowerShell syntax, `git diff --check`, and the pending physical validation items. |
+| Hardware execution, physical UART and Live RF | NOT RUN | This block ran the offline checks. C07 and G04 require recorded physical Live evidence. |
+
+From the repository root in ESP-IDF PowerShell, use the verified local board `firmware/sdkconfig`. The following commands reproduce the default-profile build in a fresh directory.
+
+```powershell
+idf.py --version
+$run = New-Item -ItemType Directory -Path (Join-Path $PWD ".tmp/day-5-block-3-repro-$(Get-Date -Format yyyyMMdd-HHmmss)")
+$config = Join-Path $run.FullName 'sdkconfig'
+$build = Join-Path $run.FullName 'build'
+Get-Content -LiteralPath .\firmware\sdkconfig |
+    Where-Object { $_ -notmatch '^(# )?CONFIG_WIDS_' } |
+    Set-Content -LiteralPath $config -Encoding utf8NoBOM
+$configArg = $config.Replace('\', '/')
+idf.py -C .\firmware -B $build -D 'IDF_TARGET=esp32' -D "SDKCONFIG=$configArg" build
+if ($LASTEXITCODE -ne 0) { throw 'Default firmware build failed' }
+Select-String -LiteralPath $config -SimpleMatch '# CONFIG_WIDS_LIVE_RX is not set'
+```
+
+For the synthetic receiver compile check, use a new output directory and copy the saved `receiver-compile/sdkconfig.input` into the isolated config path before running the same build command. Reproduce the [native and wire checks](../firmware/README.md#offline-sensor-checks) from the repository root. Run `& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider` for host regression.
+
+C01 is accepted from the clean builds. Block 4 is the proposed next evidence review, including coverage limits and the lab prerequisites for physical validation.
+
+### Day 5 block 2 passive sensor firmware
+
+Date: December 3, 2026, Asia/Saigon.
+
+Implemented the ESP32 management RX callback, scoped header decoder, bounded FIFO, and UART serializer. RF is off by default. A lab configuration selects one primary channel and one unicast BSSID. The application UART task drains metadata records in order and reports queue or serialization losses as diagnostics. [Firmware guide and Windows reproduction](../firmware/README.md#offline-sensor-checks) · [Vietnamese learning note](learning/21-day-5-workload-breakdown.md#block-2-firmware-passive-sensor)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| ESP32 compile and link | PASS | ESP-IDF `v6.1.1` built both the RF-off default and the receiver compile profile with a synthetic BSSID. Both report target `esp32`, configured flash `4MB`, and exit code `0`. Logs are under `.tmp/day-5-block-2/`. |
+| Initial native C runner attempt | FAIL | The installed WSL Ubuntu distribution has no `cc`. A checksum-verified Zig 0.15.2 archive in the ignored test directory provided the replacement compiler. |
+| Native C sensor tests | PASS | Built with C17, `-Wall -Wextra -Wpedantic -Werror`. The harness checked the subtype table, header lengths, BSSID scope, FIFO wrap and drop accounting, and serialization bounds. A two-slot queue emitted events 1, 2, and 4 in order after dropping event 3. |
+| C serializer to simulated Live | PASS | The real C serializer emitted one LF-terminated synthetic `deauthentication` line. The existing Live adapter and schema accepted all fields, kept the 1,200 ms sensor uptime, and attached UTC reception time. |
+| Python regression suite | PASS | 366 tests passed with `pytest -q -p no:cacheprovider`. |
+| Documentation and diff | PASS | Verified local links, the PowerShell verification recipe, new-file whitespace, and `git diff --check`. |
+| ESP32 runtime, physical UART and Live RF | NOT RUN | The firmware builds were compile-only. Physical validation requires an authorized lab and confirmed antenna suitability. |
+
+Block 3 is the next planned acceptance review for the firmware build and telemetry contract. The synthetic evidence covers the portable decoder, FIFO and serializer. The actual Wi-Fi driver callback, FreeRTOS scheduling and UART output remain pending a physical run.
+
+### Day 5 block 1 ESP-IDF scaffold baseline
+
+Date: December 3, 2026, Asia/Saigon.
+
+Built the existing firmware scaffold from commit `4f31443` using an isolated `sdkconfig` copy and a fresh build directory. The SDK version came from `idf.py --version` in the activated installer's environment. The 4 MB setting follows the [previous board identification](#esp-idf-and-esp32-scaffold-build). [Vietnamese learning note](learning/21-day-5-workload-breakdown.md#block-1-baseline-build)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Active SDK | PASS | `idf.py --version` reported `ESP-IDF v6.1.1`. |
+| Initial scaffold build | FAIL | CMake could not launch its compiler test through Ninja in the sandbox. The log includes an MSYS access denial and Windows `Illegal System DLL Relocation`. Recorded under `.tmp/day-5-block-1/build.log`. |
+| Fresh scaffold build retry | PASS | The build ran outside the sandbox in `.tmp/day-5-block-1/build-retry/`. Exit code `0` and `Project build complete` are recorded in `build-retry.exit.txt` and `build-retry.log` under `.tmp/day-5-block-1/`. `esp32_wids.bin` is 142,112 bytes. |
+| Build metadata and local configuration | PASS | `project_description.json` identifies `esp32` and the copied `sdkconfig`. `flasher_args.json` records chip `esp32` and `4MB` flash. The copied and original `sdkconfig` hashes match. |
+| Python regression suite | SKIPPED | This block verified the C scaffold and build configuration. Host regression is scheduled in block 3. |
+| Passive sensor firmware, flash, and physical Live RF | NOT RUN | This block established the build-only scaffold baseline. C01 tracks the passive sensor build and C07 and G04 track physical Live evidence. |
+
+To reproduce the isolated build, open the installed ESP-IDF PowerShell terminal at the repository root and verify the active SDK. Use the board's verified local `firmware/sdkconfig` and a fresh output directory.
+
+```powershell
+idf.py --version
+$baseline = New-Item -ItemType Directory -Path (Join-Path $PWD ".tmp/day-5-baseline-$(Get-Date -Format yyyyMMdd-HHmmss)")
+$config = Join-Path $baseline.FullName 'sdkconfig'
+$output = Join-Path $baseline.FullName 'build'
+Copy-Item -LiteralPath .\firmware\sdkconfig -Destination $config
+$configArg = $config.Replace('\', '/')
+idf.py -C .\firmware -B $output -D 'IDF_TARGET=esp32' -D "SDKCONFIG=$configArg" build 2>&1 |
+    Tee-Object -FilePath (Join-Path $baseline.FullName 'build.log')
+if ($LASTEXITCODE -ne 0) { throw "ESP-IDF build failed with exit code $LASTEXITCODE" }
+```
+
+The proposed next task is block 2, implement the metadata capture, bounded queue, and UART serializer against telemetry v1.
+
+### Day 5 workload planning
+
+Date: December 3, 2026, Asia/Saigon.
+
+The [Vietnamese Day 5 breakdown](learning/21-day-5-workload-breakdown.md) divides the five-hour estimate into SDK and target verification, passive metadata firmware, build and synthetic contract checks, and fixes and evidence. The implementation starts from the firmware scaffold and uses the existing telemetry schema and Live adapter. The proposed first version uses one configurable channel to keep coverage and queue behavior easy to verify.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| GitHub `main` and local `HEAD` | PASS | The GitHub connector returned commit `4f31443`, matching `HEAD` and local `origin/main`. Direct Git lookup encountered a DNS error in this shell. [GitHub commit](https://github.com/congtuan2503/esp32-wireless-ids/commit/4f314433270037567d2f11680e63d0dd513f4c7a) |
+| Host regression suite | PASS | 366 tests passed on Python 3.14.2. PySerial 3.5 imports in the project environment. |
+| Existing SDK and target records | PASS | The SDK checkout referenced by the previous build reports `v6.1.1`. The local build metadata and configuration record `esp32`, with 4 MB flash in `sdkconfig`. The current PowerShell session has neither `idf.py` on `PATH` nor `IDF_PATH` set. |
+| Planning document and synthetic example | PASS | Verified four blocks totaling 300 minutes, local links, interview questions, and the documentation-only diff. The example beacon passed the existing simulated Live adapter and schema, preserving `uptime_ms` and adding UTC `received_at`. |
+| Active ESP-IDF terminal and Day 5 firmware build | NOT RUN | This review inspected the scaffold and previous build metadata. The next work block verifies `idf.py --version` in the installed SDK terminal before implementation. |
+| Physical Live RF and Wazuh | NOT RUN | This is a planning update. Suitable external antenna and authorized RF scope still need confirmation. Wazuh belongs to Day 6. |
+
+Day 4 acceptance stands on simulated serial and synthetic inputs. The earlier physical UART smoke test used synthetic telemetry. Day 5 acceptance items C01–C07 require evidence from the passive sensor work, and G04 tracks physical Live evidence.
+
+From the repository root in Windows PowerShell, run `git status --short --branch`, `git log -1 --oneline`, and `& .\.venv\Scripts\python.exe -m pytest -q` to reproduce the local baseline. The proposed next task is block 1, verify the active ESP-IDF version, build target, and flash configuration.
+
+### Day 5 prototype walkthrough
+
+Date: December 3, 2026, Asia/Saigon.
+
+Expanded the [Vietnamese prototype walkthrough](learning/21-day-5-workload-breakdown.md#prototype-day-5-kiểm-chứng-điều-gì) with the role of each work block, the capture/queue/UART boundaries, and a synthetic example covering timestamps and queue overflow. Documentation links, the four-block schedule, and `git diff --check` passed. SDK, firmware runtime, and Live RF checks were not run for the walkthrough. Block 1 remains the next planned task.
 
 ### Day 4 workload planning
 
