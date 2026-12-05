@@ -1,7 +1,7 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 3, 2026**, Asia/Saigon.
+Last updated: **December 5, 2026**, Asia/Saigon.
 
 ## Current status
 
@@ -34,6 +34,18 @@ Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-crit
 3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 5 antenna blocker
+
+December 5, 2026, Asia/Saigon.
+
+The project owner reports that the 2.4 GHz external Wi-Fi antenna with an I-PEX MHF I/U.FL-compatible connector for the ESP32-WROOM-32U is still pending purchase. Physical sensor validation has been deferred since the Day 5 offline checks. [Day 5 offline evidence](#day-5-block-4-offline-firmware-evidence)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| ESP32 Live RF and physical UART from the sensor firmware | NOT RUN | The external antenna remains pending. B02, C07, and G04 are open. |
+
+Next hardware step: confirm the antenna and authorized lab scope when the antenna is available. [Acceptance checklist](ACCEPTANCE_CHECKLIST.md)
 
 ### Day 5 block 4 offline firmware evidence
 
