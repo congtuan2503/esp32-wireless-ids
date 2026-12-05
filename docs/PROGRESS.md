@@ -5,7 +5,9 @@ Last updated: **December 5, 2026**, Asia/Saigon.
 
 ## Current status
 
-**Day 5 offline verification complete.** C01–C06 have build, source review, synthetic test, or documentation evidence. Physical Live remains pending. [Block 4 evidence](#day-5-block-4-offline-firmware-evidence)
+**Day 5 physical Live verified in the lab.** The ESP32 received a beacon on channel 11 and the Windows collector accepted its telemetry over COM4. B02, C07, and G04 have evidence. [Physical Live evidence](#december-5-physical-live-lab-run)
+
+**Day 5 offline verification complete.** C01–C06 have build, source review, synthetic test, or documentation evidence. [Block 4 evidence](#day-5-block-4-offline-firmware-evidence)
 
 **Day 5 block 3 verified.** Both clean builds passed on ESP-IDF `v6.1.1` and the firmware's synthetic wire output passed the existing Live adapter. C01 has build evidence. [Build and contract evidence](#day-5-block-3-clean-build-and-wire-contract)
 
@@ -25,7 +27,7 @@ Last updated: **December 5, 2026**, Asia/Saigon.
 
 ## Start the next session here
 
-**Next workload: Day 6 · Wazuh integration (4.5 h estimated).** Start with local JSON alert collection configuration, rule mapping, and a synthetic fixture. Private lab access is required for Agent, Manager, and Dashboard verification. Physical sensor verification can resume when the RF prerequisites are confirmed. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload: Day 6 · Wazuh integration (4.5 h estimated).** Start with local JSON alert collection configuration, rule mapping, and a synthetic fixture. Private lab access is required for Agent, Manager, and Dashboard verification. Project day numbers describe milestone order and can span different calendar dates.
 
 Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [open prerequisites](#open-prerequisites). Physical RF validation requires confirmed antenna suitability and authorized lab scope.
 
@@ -34,6 +36,37 @@ Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-crit
 3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 5 physical Live lab run
+
+December 5, 2026, Asia/Saigon.
+
+The project owner confirmed that a suitable external 2.4 GHz I-PEX MHF I/U.FL antenna was attached and authorized passive observation of the laptop's hotspot. The current primary channel and AP BSSID were checked using the local lab configuration. The sensor firmware was built with that single lab scope and flashed to the ESP32. [Vietnamese learning note](learning/21-day-5-workload-breakdown.md#kiểm-thử-live-trên-esp32)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Lab prerequisites (B02) | PASS | Owner confirmed antenna suitability and hotspot scope before the run. Windows detected the CH9102 on `COM4`, and esptool identified an ESP32-D0WD-V3, revision v3.0. |
+| Scoped firmware build | PASS | ESP-IDF `v6.1.1` built a 652,960-byte application for `esp32` with 4 MB configured flash. The project `sdkconfig` hash matched its starting value. |
+| Flash | PASS | esptool `v5.7.0` wrote the image on `COM4` and verified the data hashes. The board restarted via RTS. |
+| Physical Live and USB–UART (C07, G04) | PASS | At `17:55:07.533` local time, the Live adapter accepted one telemetry v1 `beacon` over `COM4` at 115200 baud. The event matched the lab channel and BSSID. It reported channel `11`, RSSI `-18 dBm`, `uptime_ms = 14018`, and host `received_at = 2026-12-05T10:55:07.533Z`. The capture stopped at the first matching beacon with zero parser rejections. |
+| Sanitized evidence | PASS | The local summary contains only run results, counts, and non-address metadata. A check for address literals passed on the build and flash logs. The captured record was processed in memory. |
+| Host regression suite | SKIPPED | This run used the previously verified firmware and collector. The local capture helper passed synthetic checks for scope mismatch, deadline expiry, and address omission. |
+| Detector alerts, Wazuh ingestion, and sustained RF coverage | NOT RUN | The hardware run exercised reception and telemetry parsing for one beacon. |
+
+The sanitized summary and logs are in `.tmp/day-5-live/20261205-175219/`. The local lab configuration stays in the ignored `.tmp/day-5-live/lab.local.toml`. The capture closed the COM port. The board is running the scoped Live firmware.
+
+From the repository root on this Windows workstation, use the local helpers and confirm the attached antenna and current hotspot scope before reproducing the run. `Flash-Live.ps1` replaces the application firmware on the configured COM port.
+
+```powershell
+& .\.tmp\day-5-live\Build-Live.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Live build failed' }
+& .\.tmp\day-5-live\Flash-Live.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Flash failed' }
+$run = (Get-Content -LiteralPath .\.tmp\day-5-live\current-build.txt -Raw).Trim()
+& .\.venv\Scripts\python.exe -B .\.tmp\day-5-live\verify_live.py capture --duration 20 --output (Join-Path $run 'live-evidence.json')
+```
+
+The proposed next workload is Day 6, starting with local Wazuh JSON collection and a synthetic rule fixture.
 
 ### December 5 antenna blocker
 

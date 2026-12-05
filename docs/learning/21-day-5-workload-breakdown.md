@@ -94,3 +94,15 @@ Sensor quan sát một primary channel và lọc theo BSSID lab đã cấu hình
 1. Vì sao adapter cần giữ phần prefix đang đọc dở qua một lần timeout?
 2. Hai diagnostic xen quanh một record hợp lệ cần ảnh hưởng thế nào đến số lần gọi clock và số lỗi parser?
 3. Bộ đếm drop của queue đo loại mất dữ liệu nào, và cần đo gì để đánh giá độ đầy đủ của thu RF?
+
+## Kiểm thử Live trên ESP32
+
+**Beacon** là management frame mà AP phát định kỳ để thông báo sự hiện diện của mạng. Một beacon phù hợp cho lần kiểm thử thụ động vì hotspot lab tạo sẵn nguồn tín hiệu. Anten ngoài và phạm vi lab được xác nhận trước khi quan sát. ESP32 lọc đúng channel và BSSID, chuyển metadata qua USB–UART và collector kiểm tra dòng `WIDS:` bằng parser và schema v1. [Bằng chứng Live](../PROGRESS.md#december-5-physical-live-lab-run)
+
+Trong lần chạy ngày 05/12, collector nhận một `beacon` thật trên kênh `11` qua `COM4`. Event mang `rssi = -18 dBm` và `uptime_ms = 14018`. Windows nhận đủ dòng lúc `17:55:07.533` theo giờ Việt Nam và gắn `received_at = 2026-12-05T10:55:07.533Z`. BSSID dùng để đối chiếu trong bộ nhớ. Bằng chứng lưu lại chỉ gồm bộ đếm, thời gian, subtype, channel và RSSI. Kết quả xác nhận một lượt thu và parse hoàn chỉnh. Đánh giá độ phủ, mất frame và khả năng phát hiện cần các ca kiểm thử tương ứng.
+
+### Câu hỏi phỏng vấn về Live
+
+1. Bằng chứng nào xác nhận frame đã đi qua cả Wi-Fi driver lẫn USB–UART?
+2. Vì sao cần đối chiếu cả BSSID và channel để xác định beacon thuộc hotspot lab?
+3. Vì sao `uptime_ms = 14018` và `received_at` mô tả hai thời điểm theo hai clock khác nhau?

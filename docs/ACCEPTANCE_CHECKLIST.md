@@ -16,7 +16,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 ## B — Environment, architecture, and contracts
 
 - [x] B01 — Actual ESP-IDF/Python/tool versions and reproducible Windows setup commands are documented. [Scaffold build evidence](PROGRESS.md#esp-idf-and-esp32-scaffold-build).
-- [ ] B02 — ESP32 target, serial device, authorized lab scope, and suitable external antenna are confirmed before RF testing.
+- [x] B02 — ESP32 target, serial device, authorized lab scope, and suitable external antenna are confirmed before RF testing. [Lab prerequisites](PROGRESS.md#december-5-physical-live-lab-run)
 - [x] B03 — Architecture documents separate sensor, input adapters, parser, detection, alert output, and SIEM integration.
 - [x] B04 — Versioned telemetry and alert schemas define required fields, types, bounds, and unsupported-version behavior.
 - [ ] B05 — Timestamp units, clock origins, sensor restart, replay timing, and out-of-order-event policy are documented and tested where implemented.
@@ -31,7 +31,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [x] C04 — Capture, buffering, and serialization responsibilities are separated; truncation and drop behavior are documented and checked. [Native C checks](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
 - [x] C05 — Serial telemetry is valid versioned JSONL and distinguishable from device diagnostics. [Offline wire-format check](PROGRESS.md#day-5-block-4-offline-firmware-evidence)
 - [x] C06 — Channel strategy, coverage gaps, and sensor limitations are documented. [Device and detection limits](THREAT_MODEL.md#device-and-detection-limits)
-- [ ] C07 — An antenna-authorized hardware run demonstrates actual telemetry with recorded, sanitized evidence.
+- [x] C07 — An antenna-authorized hardware run demonstrates actual telemetry with recorded, sanitized evidence. [Physical beacon and UART evidence](PROGRESS.md#december-5-physical-live-lab-run)
 
 ## D — Collector and Replay Mode
 
@@ -67,13 +67,13 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G01 — Parser, detection, and error-case pytest suites pass with recorded commands and results.
 - [ ] G02 — Automated CI checks run on the repository without ESP32, secrets, or a live SIEM; results are traceable to a commit/run.
 - [x] G03 — End-to-end replay results are reproducible from documented Windows commands and safe fixtures. [PowerShell demo evidence](PROGRESS.md#day-3-local-replay-alerts)
-- [ ] G04 — Live validation is separately evidenced; an offline-only demonstration is not presented as live acceptance.
+- [x] G04 — Live validation is separately evidenced; an offline-only demonstration is not presented as live acceptance. [Physical Live evidence](PROGRESS.md#december-5-physical-live-lab-run)
 - [ ] G05 — Performance targets are agreed before benchmarking; reported results include workloads, environment, measurement method, and limits.
 - [ ] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration.
 - [ ] G07 — Vietnamese learning notes include concepts, design reasoning, flow, example, and at least three interview questions per task.
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. Day 4 verified the Live adapter, reconnect, and Live/Replay parity with simulated serial. The recorded SDK setup and scaffold build support B01. Day 5 accepted C01–C06 from clean builds, source review, synthetic tests, and coverage documentation. Physical Live, SIEM, CI, and benchmarks require further evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. Day 4 verified the Live adapter, reconnect, and Live/Replay parity with simulated serial. The recorded SDK setup and scaffold build support B01. Day 5 accepted C01–C06 from clean builds, source review, synthetic tests, and coverage documentation. A physical lab beacon then provided evidence for B02, C07, and G04. SIEM, CI, and benchmarks require further evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
 
-The [earlier UART-only smoke test](PROGRESS.md#uart-only-smoke-test) used a synthetic record on the physical board. C05 records offline wire compatibility for the current C serializer. C07 and G04 track actual sensor reception and physical UART evidence.
+The [earlier UART-only smoke test](PROGRESS.md#uart-only-smoke-test) used a synthetic record on the physical board. C05 records offline wire compatibility for the current C serializer. The [physical Live run](PROGRESS.md#december-5-physical-live-lab-run) records actual sensor reception and physical UART evidence for C07 and G04.

@@ -6,7 +6,7 @@ The versioned schemas, strict parsers, both JSONL Replay formats, burst detector
 
 | Component | Responsibility | Current state |
 | --- | --- | --- |
-| `firmware/` | Observe allowed management frames and emit minimal metadata. | Passive receiver and UART serializer implemented. Physical receiver validation is pending. |
+| `firmware/` | Observe allowed management frames and emit minimal metadata. | Passive receiver and UART serializer implemented. [One lab beacon verified on the physical ESP32](PROGRESS.md#december-5-physical-live-lab-run). |
 | `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding, both Replay formats, and local Replay alert output implemented. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
 | `detection/` | Evaluate validated events with configurable rules and emit alerts. | Burst detector returns in-memory decisions. |
