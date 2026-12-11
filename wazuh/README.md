@@ -1,6 +1,6 @@
 # Wazuh integration
 
-This area holds configuration and notes for forwarding validated JSON security alerts to a private Wazuh instance. It currently contains design guidance for deployment and rules.
+This area holds the Windows Agent profile and deployment guide for forwarding validated JSON security alerts to a private Wazuh instance, along with the Manager rule for the WIDS burst alert.
 
 | Folder | Responsibility |
 | --- | --- |

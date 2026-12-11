@@ -1,9 +1,15 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 5, 2026**, Asia/Saigon.
+Last updated: **December 11, 2026**, Asia/Saigon.
 
 ## Current status
+
+**Day 6 Wazuh and SOC acceptance complete.** F01–F06 have evidence. Azure denies direct Dashboard HTTPS, and a fresh SSH tunnel still returns the expected synthetic alert. [F05 access verification](#december-11-f05-private-dashboard-access)
+
+**Day 6 block 4 recovery verified.** The Windows project Agent was stopped and started once. A fresh synthetic Replay alert reached the Manager and Dashboard after the Agent resumed collecting. F04 and F06 have evidence. [Block 4 evidence](#december-11-block-4-soc-triage-and-ingestion-recovery)
+
+**Day 6 block 3 verified.** Both synthetic Replay alerts reached the Dashboard as rule `110100`, level `7`, for Agent `002`. The Dashboard timestamps match both Manager records to the millisecond. F03 has end-to-end ingestion evidence. [Block 3 evidence](#december-11-block-3-live-wazuh-verification)
 
 **Day 5 physical Live verified in the lab.** The ESP32 received a beacon on channel 11 and the Windows collector accepted its telemetry over COM4. B02, C07, and G04 have evidence. [Physical Live evidence](#december-5-physical-live-lab-run)
 
@@ -27,7 +33,7 @@ Last updated: **December 5, 2026**, Asia/Saigon.
 
 ## Start the next session here
 
-**Next workload: Day 6 · Wazuh integration (4.5 h estimated).** Start with local JSON alert collection configuration, rule mapping, and a synthetic fixture. Private lab access is required for Agent, Manager, and Dashboard verification. Project day numbers describe milestone order and can span different calendar dates.
+**Next workload is Day 7 handoff.** Review the reproducible demo and remaining acceptance items before packaging the project evidence. [Delivery plan](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria)
 
 Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [open prerequisites](#open-prerequisites). Physical RF validation requires confirmed antenna suitability and authorized lab scope.
 
@@ -36,6 +42,126 @@ Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-crit
 3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 11 F05 private Dashboard access
+
+The owner approved adding an inbound deny for Dashboard HTTPS and removing the old allow after verification. The Azure Portal showed the target NIC, its attached NSG, and the old dedicated TCP `443` allow at priority `310`. Effective security rules showed no earlier matching NSG allow or inbound Azure Network Manager admin rule. The new `Deny-Wazuh-Dashboard-Direct` rule matches source `Any` to the VM's private IPv4 address as a `/32` on TCP `443`, priority `305`. [Azure rule priority and address translation](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview#security-rules)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Access baseline | PASS | Before change, a fresh SSH tunnel returned the expected Dashboard alert and a direct connection to public TCP `443` succeeded from the Windows host. |
+| Deny rule and access before cleanup | PASS | Azure confirmed creation at priority `305`. Two fresh connections to public TCP `443` timed out. A new SSH session on TCP `22` authenticated to the Dashboard through local forwarding and returned one result for synthetic alert `1796996953.241660`, rule `110100`. |
+| Remove the dedicated allow rule | PASS | Azure confirmed deletion of `Allow-Wazuh-Dashboard` at priority `310`. The inbound rule list retained priority `305` Deny and showed the SSH and Agent data rules. |
+| Access after cleanup | PASS | Two further public TCP `443` probes timed out. A fresh SSH session authenticated to the Dashboard and returned the same alert. Manager reported project Agent `002` as `Active`. |
+| Evidence and credentials | PASS | Repository evidence includes selected synthetic alert fields and test outcomes. Live IPs, resource identifiers, and credentials are excluded from the handoff record. |
+
+The probes verify new connections from the tested Windows network. Existing flow records may persist until their connections close. Local evidence is retained under the ignored `.tmp/day-6-f05/` directory. [Windows verification steps](playbooks/wazuh-ingestion-recovery.md#verify-private-dashboard-access) · [Vietnamese notes](learning/22-day-6-workload-breakdown.md#f05-dashboard-qua-ssh-tunnel)
+
+### December 11 Block 4 SOC triage and ingestion recovery
+
+The owner approved one stop/start cycle of the dedicated Windows Agent `002`, one Replay pair before and after the interruption, and read-only Azure checks.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| SOC triage | PASS | The playbook covers discovery, evidence, benign closure, monitoring, and escalation. The synthetic scenario maps the Replay timestamps to `WIDS-MGMT-BURST`, subtype `deauthentication`, count `20`, threshold `20`, window `10000` ms, and a redacted BSSID. It closes as an expected exercise. [Triage playbook](playbooks/wids-mgmt-burst-triage.md) |
+| Replay before interruption | PASS | Benign produced zero alerts. Positive produced one and the source timestamp `2026-12-11T13:46:06.740Z` matched Manager alert `1796996768.204934` and one authenticated Dashboard search result. |
+| Windows Agent stop/start | PASS | The service reached `Stopped` then `Running` at about `20:47:39` Asia/Saigon. The service PID changed. The startup log showed the expected watched file and Manager reported Agent `002` as `Active` with a keepalive recorded at `20:49:00` Asia/Saigon. The status poll time does not measure the duration of the interruption. |
+| Replay after recovery | PASS | Benign produced zero alerts. Positive produced one and the source timestamp `2026-12-11T13:49:11.755Z` matched Manager alert `1796996953.241660` and exactly one Dashboard search result. Both Replay alerts used rule `110100`, level `7`, and Agent `002`. [Recovery playbook and PowerShell steps](playbooks/wazuh-ingestion-recovery.md) |
+| Azure service continuity | PASS | Manager, Filebeat, Indexer, and Dashboard remained active. Their service start timestamps matched before and after the Windows Agent cycle. |
+| Sanitized evidence and private tunnel | PASS | Saved selected synthetic fields and verified the Dashboard over the SSH tunnel. The query used the private CA and kept credentials out of repository artifacts. |
+| Dashboard public reachability | FAIL | A direct HTTPS request to the VM public endpoint on TCP `443` returned the expected Dashboard certificate and HTTP 200 from the tested Windows network. The subsequent F05 change resolved this finding. |
+| Azure effective NSG rules | NOT RUN | No authenticated Azure management session was available through the local CLI, PowerShell, or supported browser. The direct HTTPS test establishes reachability from the tested source, while the effective source ranges require management-plane access. [Azure effective security rules](https://learn.microsoft.com/azure/virtual-network/diagnose-network-traffic-filter-problem) |
+| Backlog during interruption | NOT RUN | Both probes were published while Logcollector was watching the file. This exercise verifies ingestion of new events after recovery. |
+
+Selected alert fields, service state, and authenticated search results are in the ignored `.tmp/day-6-block-4/` directory. [Vietnamese learning notes](learning/22-day-6-workload-breakdown.md#block-4-soc-triage-và-phục-hồi-ingestion)
+
+### December 11 Block 3 live Wazuh verification
+
+The owner approved one Manager restart and two synthetic Replay runs. The approved rule digest and `wazuh-analysisd -t` passed before the restart. [Block 2 rule evidence](#december-11-block-2-wazuh-rule)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Manager restart and Agent recovery | PASS | Restarted `wazuh-manager` once. The service reported a new start at 13:15:22 UTC. Agent `002` became `Active` with a fresh keepalive after the restart. See `.tmp/day-6-block-3/manager-restart.log`. |
+| Replay 1 and Manager match | PASS | Benign produced zero alerts. Positive appended one alert with source timestamp `2026-12-11T13:16:40.692Z`. Manager alert `1796995005.141159` matched rule `110100`, level `7`, Agent `002`. |
+| Replay 2 and Manager match | PASS | Benign produced zero alerts. Positive appended one alert with source timestamp `2026-12-11T13:16:49.096Z`. Manager alert `1796995011.142789` matched the same rule, level, and Agent. |
+| Dashboard | PASS | The owner's screenshot shows rule `110100`, level `7`, for Agent `002` at 20:16:45.572 and 20:16:51.585 on December 11 in Asia/Saigon. Those are the exact Manager timestamps for Replay 1 and Replay 2 after conversion from UTC. |
+
+Both Manager matches preserve `WIDS-MGMT-BURST`, sensor `lab-sensor-01`, count and threshold `20`, a `10000` ms window, and a redacted BSSID. Source alerts and selected Manager fields are under `.tmp/day-6-block-3/live-dd25bde4/`. [PowerShell publishing steps](../wazuh/deployment/README.md#publish-a-synthetic-alert)
+
+To reproduce the lookup from Windows 11, open the private Dashboard through the SSH tunnel, set the time range to include December 11, 2026 at 20:16 Asia/Saigon, and filter Events with `agent.id: "002" AND rule.id: "110100"`. The screenshot also shows the Agent connection event with rule `501`. The record above transcribes the relevant rows from the screenshot. [Acceptance checklist](ACCEPTANCE_CHECKLIST.md#f--wazuh-and-soc-workflow)
+
+### December 11 Dashboard account recovery
+
+The owner approved rotating the `admin` password and the two service restarts performed by the installed Wazuh 4.9.2 password tool. This was a separate maintenance operation after Block 3.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Indexer authentication | PASS | The Indexer accepted the new credential over CA-verified HTTPS on the VM loopback interface. The authentication endpoint returned HTTP 200. |
+| Dashboard authentication | PASS | The Dashboard login endpoint returned HTTP 200 over CA-verified HTTPS on the VM loopback interface. |
+| Manager, Filebeat, and Windows Agent recovery | PASS | Both services returned to `active`. The Filebeat output test passed and Agent `002` reported `Active`. |
+| Dashboard alert lookup | NOT RUN | This maintenance verified login. The owner supplied the two matching Dashboard rows afterward for the Block 3 check. |
+
+[Vietnamese recovery notes](learning/22-day-6-workload-breakdown.md#khôi-phục-tài-khoản-dashboard)
+
+### December 11 Block 2 Wazuh rule
+
+The owner approved Wazuh rule ID 110100 and the medium-to-level-7 mapping. Installed esp32-wids_rules.xml in `/var/ossec/etc/rules/` on the Azure Manager v4.9.2. The live Manager kept serving its loaded rules during the tests. [Rule and reproduction commands](../wazuh/rules/README.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Manager preflight and local fixtures | PASS | Rule ID 110100 was available, etc/rules was enabled, and log_alert_level was 3. The positive fixture matches the synthetic Replay output, satisfies security-alert v1, and contains a redacted BSSID. The persistent control changes only project. |
+| Initial rule match | FAIL | Logtest decoded the fixture as JSON and resolved to bundled level-0 rule 86600. The deployment test removed the initial custom file after the failed match. See `.tmp/day-6-block-2/manager-dbe1d7b4/`. |
+| Configuration test and positive retry | PASS | Added bundled rule 86600 as parent with the approved WIDS filters. wazuh-analysisd -t passed. Logtest decoded sensor lab-sensor-01, count 20, threshold 20, window 10000 ms, and redacted BSSID. Phase 3 matched rule 110100, level 7, group esp32_wids. The 110100:7:json exit-code check returned 0. |
+| Controls | PASS | Five JSON controls each changed one field (project, schema_version, rule_id, event_type, or severity). Each decoded as JSON and stopped at level-0 rule 86600. |
+| Windows reproduction and documentation | PASS | Ran the documented PowerShell-to-SSH pipelines against both fixtures. Verified the local links and confirmed the installed rule digest matches the repository XML. |
+| Manager continuity | PASS | The Manager remained active. The wazuh-analysisd, wazuh-remoted, and wazuh-db PIDs and process start times matched before and after the deployment test. |
+| Live rule activation and Dashboard | NOT RUN | The rule is on disk. Activation and a fresh Agent-to-Dashboard test are Block 3. |
+
+The successful transcript is in `.tmp/day-6-block-2/manager-57f66b1d/manager-logtest.log`. F02 has decoder, rule, and severity evidence. F03 needs a separate ingestion result. [Acceptance checklist](ACCEPTANCE_CHECKLIST.md#f--wazuh-and-soc-workflow)
+
+### December 11 Day 6 workload review
+
+December 11, 2026, Asia/Saigon. Day 5 remains the last verified milestone. Day 6 is the next workload. The repository has Wazuh deployment and rules guidance. F01–F06 are open, and private Agent, Manager, and Dashboard access is unverified. [Day 6 breakdown](learning/22-day-6-workload-breakdown.md) · [Acceptance checklist](ACCEPTANCE_CHECKLIST.md#f--wazuh-and-soc-workflow)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Local and remote Git state | PASS | Local `HEAD` and GitHub `main` matched `70136f6`. Separate searches returned zero open issues and zero open pull requests. The working tree already contained planning notes, Graphify work, and a standalone beacon smoke project. [Reviewed commit](https://github.com/congtuan2503/esp32-wireless-ids/commit/70136f6d7f5ec3150827a858bf3e6f14af216ae7) |
+| Python regression suite | PASS | Python `3.14.2`, `366 passed in 5.36s`. From the repository root in Windows PowerShell, run `& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/day-6-pytest-$(New-Guid)"`. |
+| Synthetic Replay | PASS | Benign accepted 19 records and wrote 0 alerts. Positive accepted 20 records and wrote one `WIDS-MGMT-BURST` alert with `severity=medium`, count and threshold of 20, a 10,000 ms window, and `evidence.bssid=null`. Neither case wrote raw telemetry. Outputs are under `.tmp/day-6-review-20261211-replay-3c9ce5dc/`. [PowerShell demo](../collector/README.md#local-security-alert-demo) |
+| Wazuh rule matching | NOT RUN | Requires the Day 6 rule and access to a compatible Wazuh Manager. |
+| Wazuh ingestion and Dashboard | NOT RUN | Requires a private Agent, Manager, and Dashboard with verified access. |
+
+Start Day 6 with the Agent JSONL collection template and rule mapping using synthetic fixtures. The first two blocks are estimated at 90 minutes and can be prepared locally. Budget 4.5 hours for the full workload if a private lab is ready. [Workload and exit criteria](learning/22-day-6-workload-breakdown.md#breakdown-4-giờ-30-phút)
+
+The [prototype walkthrough](learning/22-day-6-workload-breakdown.md#prototype-day-6) describes what each block verifies and why the first test uses the existing synthetic alert. Block 1 starts with a schema-valid Replay alert and a configurable Agent file input.
+
+### December 11 Block 1 Windows host
+
+The Windows 11 host runs Replay and a dedicated Wazuh Agent for the existing SOC homelab on Azure. The Agent reads the project's local WIDS JSONL file. F01 is supported by the deployment guide. [Windows Agent guide](../wazuh/deployment/README.md) · [Learning note](learning/22-day-6-workload-breakdown.md#block-1-trên-windows-host)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Agent profile | PASS | Parsed the example as XML and verified one JSON log source, monitor-new-lines behavior, placeholder addresses and path, and the configured module settings. Agent runtime validation requires the selected MSI version. |
+| Replay and file handoff | PASS | Ran the PowerShell recipes from the repository root on PowerShell 7.6.9. Both iterations produced 0 benign and 1 positive alert. The two appended records have distinct timestamps and pass security-alert v1 validation, with redacted BSSID and LF-terminated UTF-8 without BOM. See `.tmp/day-6-block-1/offline-ae3acafa/`. The live watched file was prepared empty for the first Agent run. [Reproduction](../wazuh/deployment/README.md#publish-a-synthetic-alert) |
+| Documentation and acceptance links | PASS | Verified local links, Windows PowerShell recipes, and the F01 documentation evidence. F02–F06 remain open. |
+| Azure connectivity | PASS | Windows reached TCP 1514 and TCP 1515 on the lab Manager. The owner verified Manager v4.9.2. |
+| MSI provenance and installation | PASS | Downloaded the official Windows v4.9.2 MSI. Windows reported a valid Authenticode signature from Wazuh, Inc. The vendor checksum URL denied access. Windows Installer succeeded, and the installed executable reported v4.9.2. The MSI and original configuration backup are under the ignored `.tmp/day-6-block-1/` directory. |
+| First Agent startup | FAIL | Agent v4.9.2 rejected the profile generated with an XML declaration. |
+| Agent startup retry and enrollment | PASS | Saved as UTF-8 without BOM or an XML declaration. Agent `esp32-wids-win11-host` received a key, reported `connected`, and logged that it was analyzing the WIDS JSONL file. Startup logs confirmed that inventory, file integrity monitoring, rootcheck, SCA, and Active Response were disabled. |
+| Agent-side forwarding | PASS | Replay produced one WIDS alert with timestamp `2026-12-11T12:43:16.528Z`. Logcollector recorded one event and zero drops for the WIDS file. The connected Agent's `msg_count` moved from 0 to 1, and its send buffer was empty in the follow-up sample. Before and after snapshots are under `.tmp/day-6-block-1/agent-test-a66018b0/replay-58213421/`. [Agent state counter definitions](https://documentation.wazuh.com/current/user-manual/reference/statistics-files/wazuh-agentd-state.html) |
+| Manager Agent status | PASS | A read-only SSH check on the Azure Manager listed `esp32-wids-win11-host` as `Active` in `agent_control -lc`. |
+| Manager event receipt | SKIPPED | The SSH check found `logall=no` and `logall_json=no`. There was no JSON archive and an exact timestamp and rule ID search returned zero matches in the plaintext archive and alert file. The Agent-side send has evidence above. |
+| Custom rule match and Dashboard | NOT RUN | The scoped rule and Dashboard verification are Day 6 blocks 2 and 3. |
+
+The next proposed work is Block 2, which maps the alert to a scoped Wazuh rule and verifies positive and control fixtures.
+
+The owner requested Azure access guidance after changing networks. Documented source IPv4 scoping for SSH and local forwarding for the private Dashboard. OpenSSH is available on Windows. Azure SSH and Dashboard access from the current network are `NOT RUN`. [Azure access learning note](learning/22-day-6-workload-breakdown.md#truy-cập-azure-lab-khi-đổi-mạng)
+
+Reviewed the supplied Azure NSG screenshot and documented narrower sources for Wazuh event forwarding and enrollment, private access for Dashboard and API, and post-change connection checks. Azure changes and runtime connection checks are `NOT RUN` by this review. [NSG hardening notes](learning/22-day-6-workload-breakdown.md#thu-hẹp-inbound-cho-wazuh-trên-azure)
+
+### December 11 multi-site architecture proposal
+
+Compared centralized telemetry analysis, on-device detection with direct syslog, and a collector gateway at each site. The proposal uses the current Python detector at the site and forwards sanitized alerts to a private central Wazuh deployment. It includes a network topology, a sizing example, and pilot criteria. Documentation checks for local links, diagram structure, sizing arithmetic, and whitespace are `PASS`. Multi-site ingestion and load and outage tests are `NOT RUN`. The next proposed implementation task is the Day 6 single-site Wazuh validation, followed by a multi-sensor pilot if the proposal is approved. [Vietnamese architecture proposal](learning/23-multi-site-wids-architecture.md)
 
 ### December 5 physical Live lab run
 

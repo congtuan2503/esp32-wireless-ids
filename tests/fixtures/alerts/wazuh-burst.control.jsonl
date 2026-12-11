@@ -1,0 +1,1 @@
+{"project":"OTHER-PROJECT","schema_version":"1.0","rule_id":"WIDS-MGMT-BURST","event_type":"management_frame_burst","sensor_id":"lab-sensor-01","severity":"medium","timestamp":"2026-12-11T12:43:16.528Z","evidence":{"frame_subtype":"deauthentication","event_count":20,"threshold":20,"window_ms":10000,"bssid":null}}

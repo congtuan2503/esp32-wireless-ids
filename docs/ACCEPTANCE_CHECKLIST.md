@@ -55,12 +55,12 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 
 ## F — Wazuh and SOC workflow
 
-- [ ] F01 — Wazuh Agent and manager responsibilities, deployment locations, and JSON log collection are documented.
-- [ ] F02 — Decoder/rule configuration maps the agreed alert format to useful SIEM fields and severity.
-- [ ] F03 — A synthetic end-to-end replay alert is visible in Wazuh with sanitized evidence of ingestion and field mapping.
-- [ ] F04 — A SOC workflow explains alert discovery, triage, evidence review, false-positive handling, and escalation criteria.
-- [ ] F05 — Dashboard evidence is sanitized, credentials are protected, and the dashboard is not publicly exposed.
-- [ ] F06 — Agent interruption, ingestion failure, and recovery procedures are documented and validated where feasible.
+- [x] F01 — Wazuh Agent and manager responsibilities, deployment locations, and JSON log collection are documented. [Windows Agent guide](../wazuh/deployment/README.md) · [Block 1 evidence](PROGRESS.md#december-11-block-1-windows-host)
+- [x] F02 — Decoder/rule configuration maps the agreed alert format to useful SIEM fields and severity. [Block 2 Manager logtest evidence](PROGRESS.md#december-11-block-2-wazuh-rule)
+- [x] F03 — A synthetic end-to-end replay alert is visible in Wazuh with sanitized evidence of ingestion and field mapping. [Block 3 Dashboard and Manager evidence](PROGRESS.md#december-11-block-3-live-wazuh-verification)
+- [x] F04 — A SOC workflow explains alert discovery, triage, evidence review, false-positive handling, and escalation criteria. [Triage playbook](playbooks/wids-mgmt-burst-triage.md)
+- [x] F05 — Dashboard evidence is sanitized, credentials are protected, and the dashboard is not publicly exposed. Azure denies direct TCP `443`, the old allow is removed, and a fresh SSH tunnel returns the expected alert. [Private Dashboard verification](PROGRESS.md#december-11-f05-private-dashboard-access)
+- [x] F06 — Agent interruption, ingestion failure, and recovery procedures are documented and validated where feasible. [Recovery playbook](playbooks/wazuh-ingestion-recovery.md) · [Block 4 exercise](PROGRESS.md#december-11-block-4-soc-triage-and-ingestion-recovery)
 
 ## G — Tests, CI, and delivery
 

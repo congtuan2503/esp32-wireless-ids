@@ -25,5 +25,7 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [19](19-day-3-local-alerts.md) | Alert v1 mapping, privacy, and atomic Replay snapshots. |
 | [20](20-day-4-workload-breakdown.md) | Simulated serial workload, framing, reconnect, and Live/Replay parity. |
 | [21](21-day-5-workload-breakdown.md) | Day 5 firmware workload, bounded buffering, and build and Live evidence. |
+| [22](22-day-6-workload-breakdown.md) | Day 6 Wazuh workload, rule mapping, and ingestion evidence. |
+| [23](23-multi-site-wids-architecture.md) | Multi-site architecture proposal, trade-offs, and pilot acceptance scenarios. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

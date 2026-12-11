@@ -1,0 +1,13 @@
+<group name="esp32_wids,">
+  <rule id="110100" level="7">
+    <!-- The bundled JSON parent matches first on Wazuh 4.9.2. -->
+    <if_sid>86600</if_sid>
+    <decoded_as>json</decoded_as>
+    <field name="project" type="pcre2">\AESP32-WIDS\z</field>
+    <field name="schema_version" type="pcre2">\A1\.0\z</field>
+    <field name="rule_id" type="pcre2">\AWIDS-MGMT-BURST\z</field>
+    <field name="event_type" type="pcre2">\Amanagement_frame_burst\z</field>
+    <field name="severity" type="pcre2">\Amedium\z</field>
+    <description>ESP32-WIDS management frame burst</description>
+  </rule>
+</group>
