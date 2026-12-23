@@ -27,5 +27,8 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [21](21-day-5-workload-breakdown.md) | Day 5 firmware workload, bounded buffering, and build and Live evidence. |
 | [22](22-day-6-workload-breakdown.md) | Day 6 Wazuh workload, rule mapping, and ingestion evidence. |
 | [23](23-multi-site-wids-architecture.md) | Multi-site architecture proposal, trade-offs, and pilot acceptance scenarios. |
+| [24](24-day-7-workload-breakdown.md) | Day 7 handoff workload, repeatable demo, and evidence-based acceptance review. |
+| [25](25-wids-flow.md) | [Interactive WIDS data flow](25-wids-flow.html) with synthetic Serial and Replay traces, burst decisions, alert privacy, and expected Wazuh mapping. |
+| [26](26-live-to-wazuh.md) | Continuous Live publication, private Wazuh verification, F07 acceptance and Windows shutdown limits. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.
