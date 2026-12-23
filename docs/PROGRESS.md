@@ -49,6 +49,12 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
 
+### December 23 post-MVP research
+
+[Distributed WIDS research](learning/27-distributed-wids-research.md) compares Nzyme, Kismet, enterprise WLAN features and embedded detectors. It proposes a two-site comparison of coverage, reliability and operating cost. Public documentation describes capabilities. Comparative benchmarks, pricing validation and deployment are NOT RUN. This research leaves MVP acceptance at 46/50 and the next task at Day 7 Block 3B. Before a future pilot, agree on coverage and success criteria with site operators.
+
+Documentation checks PASS for the new note's local links, incoming references, Markdown fences and whitespace. The note includes 12 external source references.
+
 ### December 23 end-of-day checkpoint
 
 The MVP checkpoint covers 34 paths in five groups. The learning index excludes local tooling note 13. Generated graphs, the standalone beacon smoke project, local configurations, captures and raw Dashboard exports stay outside the checkpoint. The [F07 record](evidence/live-to-wazuh-f07.md) retains the correlation ID and timestamps. Prior Git history is unchanged. G08 remains open for final publication review.

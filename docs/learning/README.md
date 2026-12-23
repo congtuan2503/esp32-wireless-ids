@@ -30,5 +30,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [24](24-day-7-workload-breakdown.md) | Day 7 handoff workload, repeatable demo, and evidence-based acceptance review. |
 | [25](25-wids-flow.md) | [Interactive WIDS data flow](25-wids-flow.html) with synthetic Serial and Replay traces, burst decisions, alert privacy, and expected Wazuh mapping. |
 | [26](26-live-to-wazuh.md) | Continuous Live publication, private Wazuh verification, F07 acceptance and Windows shutdown limits. |
+| [27](27-distributed-wids-research.md) | Post-MVP Distributed WIDS research, competing solutions, integration options and pilot decision criteria. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.
