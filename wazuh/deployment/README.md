@@ -2,6 +2,33 @@
 
 Run the Python collector and Wazuh Agent on the Windows 11 host. The Agent reads one local JSONL file and forwards new lines to the private Wazuh Manager. The Manager handles decoding and rule evaluation. The Indexer and Dashboard serve the SOC workflow. [Wazuh architecture](https://documentation.wazuh.com/current/getting-started/architecture.html)
 
+## Live log alignment
+
+The [Live contract](../../configs/README.md#live-to-wazuh-configuration-contract) reserves a single append-only log for the planned runner. The example below for Day 6 used `.tmp/day-6-block-1/esp32-wids.jsonl`. The tracked Live template uses `logs/security-alerts.jsonl`. They are different files. Choose one location for each deployment.
+
+For an existing lab, inspect the applicable WIDS JSON `localfile` entry in the effective Agent configuration. Use its absolute `location` to set `alerts.output_path` in the ignored Live TOML. For a new setup, resolve the selected Live log to an absolute Windows path and use that value for `WIDS_ALERT_LOG_PATH` in a local copy of the [Agent profile](esp32-wids-agent.example.xml). Leave the tracked example portable.
+
+From the repository root in Windows PowerShell, compare the selected path with the Agent location. Set both variables to the actual values being reviewed. These defaults illustrate the same Day 6 path in relative and absolute form. This read-only check does not query the Agent.
+
+```powershell
+$liveOutput = '.tmp/day-6-block-1/esp32-wids.jsonl'
+$agentLocation = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path '.tmp/day-6-block-1/esp32-wids.jsonl'))
+$liveAbsolute = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($liveOutput)
+if ($liveAbsolute -ine [IO.Path]::GetFullPath($agentLocation)) {
+    throw 'Live output and Agent location differ.'
+}
+```
+
+Check file identity separately for aliases. Verify the collector can append, the Agent service identity can read the file and traverse its parent, and the profile uses `log_format=json` and `only-future-events=yes`. Confirm monitoring before the test. Use one writer. Keep Replay snapshots separate and do not run the manual publishing procedure during F07. A path match alone cannot prove ingestion.
+
+## Verify Live ingestion
+
+1. Confirm the lab VM is running, the Agent has a fresh acknowledgement and the dedicated JSON location appears in current logcollector statistics. Verify the absolute path against the ignored Live TOML, read and append access, a complete final line and one writer. Keep the sample detection settings. A simulated port value still needs to pass config validation.
+2. Check Manager, Indexer and Dashboard availability through the existing private access path. Verify the deployed [rule](../rules/README.md#matching-and-alert-level) and authenticated Dashboard access. Keep public HTTPS closed. Use the [recovery guide](../../docs/playbooks/wazuh-ingestion-recovery.md) if any prerequisite fails.
+3. Use the [lab runner](../../scripts/README.md#verify-a-live-session-in-the-private-lab) with separate benign and positive processes. Record the starting size and line count for each. The 19-event session must leave the file unchanged. The 20-event session must add exactly one validated LF-terminated alert with null BSSID. Do not use manual publication or the Replay snapshot.
+4. While the positive runner holds the writer open, match the exact source UTC, synthetic sensor, application rule and evidence counters in the Manager alert log. Verify Wazuh rule `110100`, level `7`. Find the same alert ID and fields through the private Dashboard. Record observation times before stopping. Distinguish the WIDS timestamp from the Manager timestamp.
+5. Stop the runner and check the final delta, prior bytes and exit code. Save redacted evidence separately. If the observation window closes first, mark the unverified stage explicitly. Never republish automatically.
+
 ## Prepare the watched file
 
 Run the PowerShell blocks from the repository root with the project virtual environment set up. These paths keep lab artifacts in the ignored project scratch directory. The Agent's Windows service identity needs read access to the file and its parent path. Use a local path on the host. [Wazuh file monitoring](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/monitoring-log-files.html)

@@ -1,9 +1,13 @@
-# Design template for the approved Day 4 Live serial contract.
+# Copy to configs/live.local.toml. Select a local port before use.
+# LiveSettings reads serial options and max_line_bytes only.
+# Use python -m collector.live_cli --config <local-file> --check-config for offline validation.
 [collector]
 mode = "live"
+# Legacy metadata only. The sensor supplies its own ID. Raw output is inactive.
 sensor_id = "lab-sensor-01"
 output_path = "data/events.jsonl"
 max_line_bytes = 4096
+detection_config_path = "configs/detection.example.toml"
 
 [serial]
 port = "CHANGE_ME"
@@ -13,7 +17,11 @@ reconnect_attempts = 3
 reconnect_delay_seconds = 1.0
 
 [alerts]
+# Resolve from the repository root. Match the Agent's absolute location.
+# Use a separate file for Replay snapshots.
 output_path = "logs/security-alerts.jsonl"
+# Optional list of additional local inputs and Replay snapshots to protect.
+# protected_paths = ["logs/alternate-replay.jsonl"]
 
 [privacy]
 persist_identifiers = false

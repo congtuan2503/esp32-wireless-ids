@@ -28,6 +28,12 @@ captures/
 *.log
 *.pem
 *.key
+*.dpapi
+*.pfx
+*.p12
+
+# Generated local code analysis
+/graphify-out/
 
 # Editors and OS
 .vscode/

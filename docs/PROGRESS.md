@@ -1,9 +1,21 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 11, 2026**, Asia/Saigon.
+Last updated: **December 23, 2026**, Asia/Saigon.
 
 ## Current status
+
+**Live-to-Wazuh Block 6 complete.** [F07 accepted](evidence/live-to-wazuh-f07.md). The [checklist](ACCEPTANCE_CHECKLIST.md) now has 46 of 50 accepted items. G02, G05, G08 and G09 remain open. PowerShell pipeline interruption remains a documented limitation.
+
+**Live-to-Wazuh Block 4 verified locally.** [Offline and hardware evidence](#live-to-wazuh-block-4-offline-verification) covers five integration cases and a separate passive run with 129 valid records.
+
+The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iterator to the [append writer](#live-to-wazuh-block-2-continuous-alert-writer).
+
+**Live-to-Wazuh Block 1 configuration contract documented.** [Template and offline evidence](#live-to-wazuh-block-1-configuration-contract). Combined startup validation belongs to Block 3. F07 remains open with **45 of 50** items accepted.
+
+**Day 7 Block 3A documentation reviewed.** The [Windows Quick Start verification](#december-23-day-7-block-3a) covers a fresh Python environment, the count-only CLI, two alert fixtures and error handling. The [checklist](ACCEPTANCE_CHECKLIST.md) tracks current acceptance. The [Block 2 review](#december-23-day-7-blocks-2a-and-2b) records the earlier 44/49 baseline.
+
+**Day 7 Block 1 offline demo verified.** The full suite passed 366 tests. Replay accepted 19 benign records and 20 positive records, producing zero and one alerts respectively. The positive alert passed schema and privacy checks. [Block 1 evidence](#december-13-day-7-block-1-offline-replay-demo)
 
 **Day 6 Wazuh and SOC acceptance complete.** F01–F06 have evidence. Azure denies direct Dashboard HTTPS, and a fresh SSH tunnel still returns the expected synthetic alert. [F05 access verification](#december-11-f05-private-dashboard-access)
 
@@ -29,19 +41,288 @@ Last updated: **December 11, 2026**, Asia/Saigon.
 
 **Day 3 block 3 detector boundaries verified (E03).** The detector and Replay checks cover 25 approved case families and verify in-memory burst decisions. The subsequent review caught 25 of 25 targeted mutations after five additional configuration tests. [Boundary verification](#day-3-detector-boundary-verification) · [Coverage review](#day-3-coverage-review)
 
-**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. Live wireless telemetry, Wazuh, and CI are pending. [Day 2 acceptance evidence](#day-2-replay-acceptance)
+**Day 2 offline Replay accepted (D02 and D07).** Both JSONL formats have CLI and pytest evidence for file-order processing, timestamp behavior, invalid-line recovery, file errors, and default privacy. Both formats also passed a [physical UART smoke check](#day-2-replay-with-esp32-uart-smoke-data) with synthetic data from the board. [Day 2 acceptance evidence](#day-2-replay-acceptance)
 
 ## Start the next session here
 
-**Next workload is Day 7 handoff.** Review the reproducible demo and remaining acceptance items before packaging the project evidence. [Delivery plan](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria)
-
-Review the [Day 5 workload](DELIVERY_PLAN_7_DAYS.md#daily-workload-and-exit-criteria) and the [open prerequisites](#open-prerequisites). Physical RF validation requires confirmed antenna suitability and authorized lab scope.
-
-1. Read the [repository instructions](../AGENTS.md) and check `git status --short --branch` plus `git log -1 --oneline` from the repository root. The working tree can contain changes beyond the latest commit.
-2. Review the [Day 4 parity evidence](#day-4-live-and-replay-parity) and the [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The latest suite passed 366 Python tests.
-3. Review the [firmware guide](../firmware/README.md) and [wire framing contract](ARCHITECTURE.md#firmware-wire-framing) before opening the next task.
+**Next proposed task is Day 7 Block 3B, the SOC demo script.** Prepare the Replay and [SOC triage](playbooks/wids-mgmt-burst-triage.md) walkthrough. Distinguish physical reception, manually published Replay alerts and the automatic F07 path. G02 still requires separate remote CI evidence.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 23 end-of-day checkpoint
+
+The MVP checkpoint covers 34 paths in five groups. The learning index excludes local tooling note 13. Generated graphs, the standalone beacon smoke project, local configurations, captures and raw Dashboard exports stay outside the checkpoint. The [F07 record](evidence/live-to-wazuh-f07.md) retains the correlation ID and timestamps. Prior Git history is unchanged. G08 remains open for final publication review.
+
+### Live-to-Wazuh Block 6 evidence and acceptance
+
+December 23, 2026, Asia/Saigon. [F07 evidence and reproduction](evidence/live-to-wazuh-f07.md) · [Vietnamese notes](learning/26-live-to-wazuh.md#block-6--evidence-and-acceptance)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| F07 | PASS | Reconciled the benign and positive summaries, final file, schema and prior private correlation. Alert ID `1798029980.12275` matched before shutdown. Earlier physical observations and manually published Replay alerts remain separate. |
+| Offline Windows console | PASS | Direct Ctrl+C during the read hold produced exit 0 and final summary. Timeout and restart passed. Interrupting publication reported an error. |
+| PowerShell pipeline shutdown | XFAIL | Under PowerShell 7.6.9 the interpreter exited 0, the virtual environment launcher returned 0xFFFFFFFF and the shell returned 1 without a final summary. Block 5 recorded a different terminal status. No runner defect was established. |
+| Full local regression | PASS with one known exception | Python 3.14.2, 436 passed and 1 xfailed in 14.79s. [Windows tests](../tests/integration/test_windows_shutdown.py) check file integrity before classifying the known pipeline result. |
+| New hardware and SIEM execution | NOT RUN | Block 6 used temporary logs and existing evidence only. No lab writes, infrastructure changes or runner edits. |
+
+### Live-to-Wazuh Block 5 private lab verification
+
+December 23, 2026, Asia/Saigon. [Runner and PowerShell commands](../scripts/README.md#verify-a-live-session-in-the-private-lab) · [Deployment procedure](../wazuh/deployment/README.md#verify-live-ingestion) · [Learning notes](learning/26-live-to-wazuh.md#block-5--private-lab-verification)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| VM and services | PASS | TCP 22 and 1514 connected. SSH reported 10 minutes uptime. Wazuh Manager, Indexer and Dashboard 4.9.2 and Filebeat were active. The deployed rule file matched the repo SHA-256. No Azure control-plane query or infrastructure change. |
+| Private Dashboard HTTPS | PASS | Windows Schannel could not determine revocation status. The Python lab client verified the private CA chain and loopback hostname using the Day 6 compatibility setting and received HTTP 200 via SSH forwarding. This proves login page reachability only. |
+| Agent and config | PASS | Windows Agent 4.9.2 had a fresh ACK. Manager reported Agent 002 Active. The ignored Live TOML passed offline validation and matched the JSON localfile with future events enabled. Current logcollector statistics included that location. |
+| Benign on watched file | PASS | 19 simulated Serial records, zero rejections, zero alerts. All 5 lines and 1,560 bytes remained intact with an identical file hash. |
+| Runner regression | PASS | Python 3.14.2, 433 tests passed in 5.72s including eight new runner cases. A separate CLI run on a temporary file produced one alert and exited after a two-second hold. |
+| Approved account recovery | PASS | The owner separately authorized rotating only the Dashboard admin credential using the installed Wazuh tool. Filebeat and Manager restarted at 12:43:49 and 12:44:01 UTC. Both returned to active, Filebeat output passed and Agent 002 reconnected. The first tunnel stopped responding. A fresh loopback SSH forward with keepalive returned HTTP 200. No network policy changes. |
+| Positive on watched file | PASS | After the owner confirmed private Dashboard login, the positive session used the same config with a 420-second hold. The baseline was 5 lines and 1,560 bytes. Twenty simulated records added one schema-valid LF-terminated line of 312 bytes. The original prefix matched, BSSID was null, and logcollector advanced from zero to one event with 312 bytes and zero drops. |
+| Manager correlation | PASS | While Live remained open, the Manager returned one match for Agent 002 and source UTC `2026-12-23T12:46:20.044Z`. Alert ID `1798029980.12275` at 12:46:20.783 UTC matched rule `110100`, level 7, `lab-sensor-01`, `WIDS-MGMT-BURST`, count and threshold 20, window 10,000 ms. |
+| Dashboard correlation | PASS | The owner signed in and supplied the Events JSON before the runner stopped. Checked at 12:48:46 UTC while Live remained open. The Manager ID, both timestamps, Agent, sensor, rule, level and counters matched. The original JSON contained null BSSID. Decoded fields represented null and counters as strings. |
+| Windows interrupt exit | FAIL | Ctrl+C ended the Windows terminal session with status 0xC000013A. The final Python exit summary could not be confirmed. This limits the graceful shutdown claim. |
+| Post-stop checks | PASS | At 12:49:10 UTC, zero runner processes, six complete lines, one new validated alert, one matching Manager record and zero Agent drops. No retry or manual publication. |
+
+The private run used the documented commands with a 420-second positive timeout. The operator interrupted after correlation. For a clean exit-code check, let the hold expire on a separate temporary file. Local summaries remain ignored under `.tmp/live-wazuh-block5/`. Keep the supplied Dashboard JSON private because it contains host metadata.
+
+### Live-to-Wazuh Block 4 offline verification
+
+December 23, 2026, Asia/Saigon. [Integration tests](../tests/integration/test_live_offline.py) · [PowerShell commands](../tests/README.md#live-offline-verification) · [Learning notes](learning/26-live-to-wazuh.md#block-4--offline-verification)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Synthetic Serial | PASS | 5 cases passed in 1.91s. A separate process read zero and one complete lines in independent 19/20 sessions before shutdown. Debug was ignored and one malformed record rejected. No raw output file appeared. |
+| Cooldown and Replay | PASS | 41 valid events produced two schema-valid alerts. The first fired at uptime 2,000 ms. A qualifying window at 31,999 ms stayed suppressed. At 32,000 ms the second alert appended. Counts were 20 and 21. Live matched Replay except for generation time. Both omitted identifiers from evidence with null BSSID. |
+| Recovery and regression | PASS | Reconnect discarded a partial window, restart preserved prior bytes, and an incomplete tail blocked Serial startup. Full suite including writer fault injection passed 425 tests in 5.33s. |
+| Separate ESP32 run | PASS | ESP-IDF v6.1.1 built a 652,960-byte passive app after the lab profile was corrected. Flash hash verified. The first sandbox open failed. The successful host run started at 19:20:41 local time on channel 11. In 15.11 s, 126 beacons and 3 probe responses matched the configured lab scope. Zero rejections, zero alerts, clean port close and exit 0. Local evidence is in the ignored `.tmp/live-2312/test-k6d2l_ti/summary.json`. No RF burst was generated. |
+| Private Agent, Manager and Dashboard | NOT RUN | The independent reader verifies local visibility only. The physical run contained no qualifying frames. F07 still requires separate simulated Serial to Wazuh evidence. |
+
+### Live-to-Wazuh Block 3 Live CLI
+
+December 23, 2026, Asia/Saigon. Added the [Live runner](../collector/live_cli.py) and [configuration loader](../collector/live_config.py). The adapter now shares its existing validation via `LiveSettings.from_mapping`. The [contract](../configs/README.md#live-to-wazuh-configuration-contract) includes optional `alerts.protected_paths` for additional local Replay inputs and snapshots. The loader cannot discover arbitrary other jobs. One writer per log remains a deployment responsibility. [Vietnamese diagram and examples](learning/26-live-to-wazuh.md#block-3--live-cli-và-runtime-validation)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Focused tests | PASS | Python 3.14.2, 39 passed in 3.36s. [Loader tests](../tests/unit/test_live_config.py) cover privacy, mode, rule errors and path collisions including hard links. [CLI tests](../tests/unit/test_live_cli.py) cover check-only behavior, safe diagnostics, reconnect, positive publication, interruption and failure cleanup with injected Serial. |
+| Full regression | PASS | 420 passed in 4.26s. Existing Replay and Live writer tests remain green. |
+| Offline CLI example | PASS | Ran the [PowerShell example](../collector/README.md#live-cli) with a disposable port value and got exit 0. The unchanged tracked placeholder gave exit 2. Check-only mode does not establish log permissions or Agent access. Rendered four Mermaid diagrams in the learning note offline. |
+| Physical port, lab ingestion and F07 | NOT RUN | Only simulated Serial was used. No real port, Agent or SIEM configuration was accessed. Block 4 verification and private ingestion evidence remain outstanding. |
+
+From the repository root in Windows PowerShell with the project environment, run the following checks.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live_config.py tests/unit/test_live_cli.py -q -p no:cacheprovider --basetemp ".tmp/live-cli-$(New-Guid)"
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/live-cli-$(New-Guid)"
+git diff --check
+```
+
+### Live-to-Wazuh Block 2 continuous alert writer
+
+December 23, 2026, Asia/Saigon. Added [LiveAlertWriter](../collector/live_writer.py) and [unit tests](../tests/unit/test_live_writer.py). The caller supplies the path and guarantees a single writer per log. The writer reuses the existing serializer and appends UTF-8 with LF. It checks the final boundary only, preserves existing bytes and blocks further writes after uncertain I/O. No locking, automatic retry, power-loss durability or delivery acknowledgement is provided. [Vietnamese note](learning/26-live-to-wazuh.md#block-2--continuous-alert-writer)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Focused pytest | PASS | 15 tests passed in 1.89s on Windows with Python 3.14.2. A second process read each alert before close. Tests covered restart, privacy, incomplete tails, invalid decisions, short writes, flush and close failures. |
+| Offline regression | PASS | 381 tests passed in 2.86s including Replay snapshots and simulated serial. |
+| Documentation | PASS | The [PowerShell example](../collector/README.md#continuous-live-alert-writer) reported one visible alert before close. Rendered three Mermaid diagrams offline in the learning note. |
+| Live CLI, physical Serial and Wazuh | NOT RUN | This block tests a standalone local writer. No serial port, Agent or SIEM access was required. |
+
+From the repository root in Windows PowerShell with the existing virtual environment, run each suite in a fresh temporary directory.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_live_writer.py -q -p no:cacheprovider --basetemp ".tmp/live-writer-$(New-Guid)"
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/live-writer-$(New-Guid)"
+git diff --check
+```
+
+### Live-to-Wazuh Block 1 configuration contract
+
+December 23, 2026, Asia/Saigon. Updated the [Live template](../configs/live.example.toml), [configuration contract](../configs/README.md#live-to-wazuh-configuration-contract), [Agent alignment guide](../wazuh/deployment/README.md#live-log-alignment) and [Vietnamese walkthrough](learning/26-live-to-wazuh.md#block-1--hợp-đồng-cấu-hình). No runtime code changed.
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Template and example review | PASS | Verified TOML syntax, both false privacy flags, detection path and sample rule. Existing Live settings reject the placeholder and accept the simulated serial values. Reviewed invalid cases for the Block 3 runner. |
+| Path examples | PASS | Compared the Day 6 example path with its absolute equivalent and confirmed the template default differs. Verified separate Replay and Live destinations, ignored local paths and JSON/only-future-events settings in the Agent XML example. |
+| Offline tests | PASS | The contract suite passed 163 tests before and after the edit. Python 3.14.2 passed all 366 tests in 3.03s with a fresh temporary directory. These tests cover existing behavior. |
+| Documentation | PASS | Rendered both diagrams offline with Mermaid and checked local references and whitespace. |
+| Combined validation, actual Agent path, permissions, hardware and ingestion | NOT RUN | Validation is deferred to Block 3. The installed lab configuration was outside this review. F07 remains open. |
+
+Reproduce from the repository root in Windows 11 PowerShell with the existing virtual environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/contracts/test_schemas.py -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/live-contract-$(New-Guid)"
+git check-ignore configs/live.local.toml logs/security-alerts.jsonl
+git diff --check
+```
+
+### December 23 Live-to-Wazuh milestone
+
+December 23, 2026, Asia/Saigon. Added the approved [six-hour milestone](DELIVERY_PLAN_7_DAYS.md#live-to-wazuh-continuous-integration) after Block 3A. The original 30-hour plan now totals 36 estimated hours. The new [F07 criterion](ACCEPTANCE_CHECKLIST.md#f--wazuh-and-soc-workflow) changes the denominator from 49 to 50. All 45 previously accepted items retain their status. F07, G02, G05, G08 and G09 are open.
+
+| Check | Result | Evidence and scope |
+| --- | --- | --- |
+| Current implementation review | PASS | [Live decisions](../collector/live.py) are yielded in memory. [Alert serialization](../collector/alerts.py) can be reused, but the existing snapshot writer replaces the file only on completion. The [Agent example](../wazuh/deployment/README.md#prepare-the-watched-file) and Live template show different paths. Actual deployed settings were not inspected. |
+| Evidence review | PASS | [Physical reception](#december-5-physical-live-lab-run), [simulated parity](#day-4-live-and-replay-parity) and [manual Replay publication](#december-11-block-3-live-wazuh-verification) cover separate stages. F07 requires a new automatic path from simulated Serial to the running private lab, with a matching Manager and Dashboard record before collector shutdown. |
+| Planning documents | PASS | Verified 309 local references in six documents, both 360-minute breakdowns, 50 unique acceptance IDs, five open items, four interview questions and whitespace. Rendered and inspected the proposed flow offline in headless Edge using cached Mermaid. |
+| F07 implementation, pytest, physical hardware and private SIEM | NOT RUN | Planning only. A real RF burst is unnecessary. No code, deployment or configuration changes were authorized. |
+
+From the repository root in Windows PowerShell, inspect the remaining scope with `Select-String -Path .\docs\ACCEPTANCE_CHECKLIST.md -Pattern '^- \[ \]'` and check tracked whitespace with `git diff --check`. The [learning note](learning/26-live-to-wazuh.md) contains the diagram, file proposals, example and interview questions.
+
+### December 23 Day 7 Block 3A
+
+December 23, 2026, Asia/Saigon. Reviewed G06 against the local working tree based on `ccaf080`. Updated the [Quick Start](../README.md#python-setup-on-windows-11), [architecture](ARCHITECTURE.md#architecture-diagram), [configuration guide](../configs/README.md), [threat model](THREAT_MODEL.md) and local test guidance. The [roadmap](ROADMAP.md) preserves the original schedule. [Vietnamese walkthrough](learning/24-day-7-workload-breakdown.md#block-3a)
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Windows setup | PASS | The sandbox denied the first Git file inventory. Retried outside the sandbox with an isolated copy of the tracked host packages, configs, tests and packaging files under `.tmp/block3a-docs-verify/`. Created a fresh Python 3.14.2 venv, installed `.[dev,live]` editable and ran `pip check` with no broken requirements. Other Python versions were not exercised. |
+| Replay and configuration | PASS | The [default command](../README.md#python-setup-on-windows-11) accepted 2 records. The [alert demo](../collector/README.md#local-security-alert-demo) accepted 19 and 20 records, wrote 0 and 1 alerts, and left both raw paths absent. Checked the positive line against alert v1, rule `WIDS-MGMT-BURST`, count and threshold 20, window 10000 ms and null BSSID. Artifacts are in the isolated copy under `.tmp/day-3-alert-demo-9b74d18b/`. |
+| Troubleshooting and tests | PASS | An unsupported `serial_text` Replay configuration returned exit 1 and listed both supported formats. The documented [full offline suite](../tests/README.md) passed 366 tests in 3.22s in the fresh venv. [Replay tests](../tests/unit/test_replay.py) cover rejected lines and preservation of the previous snapshot on fatal errors. |
+| Operations documentation | PASS | Cross-checked the [publishing step](../wazuh/deployment/README.md#publish-a-synthetic-alert), [rule](../wazuh/rules/README.md#matching-and-alert-level), [recovery guide](playbooks/wazuh-ingestion-recovery.md) and [triage](playbooks/wids-mgmt-burst-triage.md). The operator appends a validated line to a separate watched log. The December 5 physical beacon and December 11 synthetic Wazuh results remain separate evidence. |
+| Documentation and diagrams | PASS | Checked local links and anchors across all 11 edited files, Markdown fences and whitespace. Rendered all six Mermaid diagrams from the root README, architecture and Day 7 learning note offline in headless Edge with cached Mermaid 11.17.2. Inspected the three updated diagrams. |
+| New hardware and Wazuh runs, CI and performance measurements | NOT RUN | This documentation task used offline fixtures. No deployment, publication or benchmark was performed. |
+
+**G06 accepted** for setup, configuration, Replay, troubleshooting and demonstration guidance. The working tree now supports 45 of 49 items. G02, G05, G08 and G09 remain open. Next proposed task is the Block 3B SOC demo script.
+
+To reproduce in Windows 11 PowerShell, run the [setup and two-record check](../README.md#python-setup-on-windows-11) from the repository root, then the [fixture demo](../collector/README.md#local-security-alert-demo) and [pytest command](../README.md#troubleshooting). The commands use a project-local environment and fresh output folders.
+
+### December 23 Day 7 Blocks 2A and 2B
+
+December 23, 2026, Asia/Saigon. Reviewed the 11 open items against the local working tree based on [ccaf080](https://github.com/congtuan2503/esp32-wireless-ids/commit/ccaf080ed5d35afa80fe604ed23a8a7dfabcdc7e). Six items have sufficient evidence, bringing the [checklist](ACCEPTANCE_CHECKLIST.md) from 38 to 44 of 49. The other 38 decisions were carried forward. The review covers existing behavior and local documentation. [Vietnamese diagram and examples](learning/24-day-7-workload-breakdown.md#block-2a-và-2b)
+
+#### Block 2A technical evidence
+
+| ID | Check | Evidence and scope |
+| --- | --- | --- |
+| B05 | PASS | The [clock and ordering policy](ARCHITECTURE.md#host-reception-time-and-event-envelope) and [Replay tests](../tests/unit/test_replay.py) cover milliseconds since boot, UTC import, preservation of recorded timestamps and file order without pacing. [Detector tests](../tests/unit/test_detection.py) cover equal uptime and lower uptime resetting only the affected sensor. [Simulated reconnect](../tests/unit/test_live.py) clears windows and cooldowns even when uptime increases. Without a boot ID, a late record can look like a restart. |
+| B06 | PASS | [TOML settings](../configs/README.md), [firmware Kconfig](../firmware/main/Kconfig.projbuild) and the [Agent template](../wazuh/deployment/esp32-wids-agent.example.xml) separate lab settings from code. Live tests substitute a serial port and timing, Replay tests vary input, rule and output paths, and detector tests exercise thresholds, windows, groups and cooldown. A targeted scan of 31 tracked non-Markdown files under collector, detection, schemas, configs, firmware, wazuh and scripts found no fixed COM number, user-home path or matching credential signature. Release artifacts require separate review under G08. |
+| D06 | PASS | Python AST inspection of 10 modules in collector, detection and schemas found 39 functions with annotated parameters (excluding self/cls) and returns. All 23 exception handlers specify a type and none uses a bare pass. Reviewed [parser errors](../collector/parser.py), [Replay diagnostics and exit codes](../collector/replay.py), [Live rejection and reconnect handling](../collector/live.py) and [alert publication](../collector/alerts.py). Tests cover safe rejection, propagation of read failures and preservation of the previous alert snapshot on fatal read or publication failure. This covers host error handling within the tested paths. RF loss is outside this check. |
+| E06 | PASS | The [rule contract](../detection/README.md#management_frame_burst-contract) allows legitimate management activity to reach threshold. The [triage playbook](playbooks/wids-mgmt-burst-triage.md#decide-and-document-the-outcome) distinguishes planned Replay, documented benign changes and incidents needing corroboration. [Device limits](THREAT_MODEL.md#device-and-detection-limits) cover single-channel and BSSID scope, loss and uncertain attribution. A burst alone cannot establish compromise. |
+| G01 | PASS | Windows, Python 3.14.2, full offline pytest suite including parser, detection and error paths. First attempt **FAIL** with WinError 5 accessing the sandbox temporary directory. Retry outside the sandbox with a fresh base directory returned **366 passed in 2.98s**, exit 0. Command below. |
+
+#### Block 2B delivery evidence
+
+| ID | Acceptance | Evidence and remaining work |
+| --- | --- | --- |
+| G02 | OPEN | CI inventory PASS. [Workflows](../.github/workflows/README.md) contains only a README. GitHub returned zero push and pull_request runs for the reviewed SHA. A successful offline run linked to its commit is still required. |
+| G05 | OPEN | Benchmark NOT RUN. Agree on the input workload, metrics and numerical targets before measuring. Record environment, method and limits. The pytest duration is a regression test result. |
+| G06 | OPEN | Documentation consistency FAIL. The [root README](../README.md) describes the CLI as unavailable and the firmware build, Live and Wazuh as pending. Reconcile it with the [Replay guide](../collector/README.md#local-security-alert-demo), [physical beacon](#december-5-physical-live-lab-run) and [synthetic ingestion](#december-11-block-3-live-wazuh-verification). Verify setup and troubleshooting during handoff. |
+| G07 | PASS | Local working tree, as approved. Reviewed the [Vietnamese learning index](learning/README.md) and task notes for concepts, reasoning, flow and examples. All 26 numbered Markdown notes (00–25) are indexed and each contains at least three numbered interview questions. Notes 13, 24 and 25 were untracked at review time. Include the relevant files and linked assets in the G08 review. |
+| G08 | OPEN | Preliminary checks PASS for seven representative ignore paths and a limited text scan of 121 tracked and untracked files outside graphify-out. The scan looked for common credential signatures and MAC-like strings. It cannot establish provenance or cover the release package. Classify 39 untracked files (28 Graphify outputs, seven firmware tool files and four learning files). Inspect the selected files, captures, logs and screenshots for sensitive material before publication. |
+| G09 | OPEN | Final report NOT RUN. This review addressed the 11 outstanding items. At handoff, reconcile all 49 decisions with the final evidence and disclose any unresolved gaps. |
+
+Documentation checks **PASS**. Compared the checklist with HEAD, confirmed the six approved changes and 38 unchanged acceptances, matched all 11 review rows, checked 121 local references in the checklist, current progress sections and Day 7 note, and verified the diagram structure, four new interview questions and whitespace. Visual Mermaid rendering was **SKIPPED** because the CLI was unavailable.
+
+No new firmware build, physical Live run, Wazuh ingestion or standalone Replay demo was requested. These checks were **NOT RUN**. The full pytest run exercised offline Replay and simulated serial. No workflow, benchmark or release was created.
+
+Reproduce the local checks from the repository root in Windows 11 PowerShell with the existing project virtual environment. Use a new temporary directory for each pytest run.
+
+```powershell
+git status --short --branch
+git log -1 --oneline
+& .\.venv\Scripts\python.exe --version
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/day-7-block2-$(New-Guid)"
+git check-ignore -- configs/acceptance.local.toml firmware/sdkconfig .env logs/alerts.jsonl captures/sample.pcapng keys/example.pem .tmp/day-7-block2-work
+Get-ChildItem -Name .\.github\workflows
+Select-String -Path .\docs\ACCEPTANCE_CHECKLIST.md -Pattern '^- \[ \]'
+git diff --check
+```
+
+### December 23 Day 7 workload review
+
+December 23, 2026, Asia/Saigon. The [remaining workload](learning/24-day-7-workload-breakdown.md#kế-hoạch-23122026) starts with Block 2. Budget 30 minutes for acceptance review, 60 minutes for handoff and 90 minutes for blocking fixes or offline CI if the MVP gates pass. No acceptance status changed.
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Repository and CI inventory | PASS | Local HEAD matched [GitHub main](https://github.com/congtuan2503/esp32-wireless-ids/commit/ccaf080ed5d35afa80fe604ed23a8a7dfabcdc7e). GitHub returned no open issues or PRs and zero push workflow runs for this SHA. The workflows directory contains guidance only. Day 7 notes and the December 21 walkthrough are local changes. |
+| Workload baseline | PASS | The [checklist](ACCEPTANCE_CHECKLIST.md) has 38 checked and 11 open items. The saved December 13 Block 1 summary records 366 passing tests and 0/1 Replay alerts. The root README still describes the CLI as unavailable and Live and Wazuh as planned. The checklist summary also predates the F01–F06 evidence. |
+| New pytest, Replay, hardware, Wazuh, CI and benchmarks | NOT RUN | Planning review only. The next task is to reconcile the 11 open items with dated evidence and gaps. G05 needs agreed targets before benchmarking. |
+
+Recheck the local inventory from the repository root in Windows PowerShell.
+
+```powershell
+git status --short --branch
+git log -1 --oneline
+Select-String -Path .\docs\ACCEPTANCE_CHECKLIST.md -Pattern '^- \[ \]'
+Get-ChildItem -Name .\.github\workflows
+```
+
+### December 21 Interactive WIDS data flow
+
+December 21, 2026, Asia/Saigon. Added the [standalone SVG walkthrough](learning/25-wids-flow.html), [Vietnamese learning note](learning/25-wids-flow.md) and learning index entry. The six stages illustrate existing behavior at `ccaf080`. No firmware, detection, deployment or milestone changes.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Synthetic trace extraction | PASS | Compared `iter_live` on in-memory prefixed Serial with `iter_replay` using the same fixed clock. Both fixture pairs matched. The existing detector returned zero decisions for 19 events and one at event 20. Checked alert redaction, XML field values, preserved UTC and `schema_invalid` for the one-line invalid sample. The page embeds these examples. |
+| Existing Python unit tests | PASS | Python 3.14.2 ran the five modules in `tests/unit` with pytest. All 203 tests passed. |
+| Figure and browser | PASS | Anatomy audit passed for 54 solids. Line checks returned zero floating ends for six stages in both themes. Headless Chrome exercised mode and scenario changes, the 19/20 boundary, playback, tabs, keyboard and zoom. Widths 320, 390, 1024 and 1440 px had no horizontal overflow or page exceptions. |
+| Physical Live and Wazuh ingestion | NOT RUN | Offline learning artifact. The firmware view interprets metadata and the SOC view previews the XML mapping. Neither represents a fresh hardware or SIEM run. |
+
+Reproduce from the repository root with the [learning note commands](learning/25-wids-flow.md). The embedded synthetic traces are a snapshot and require review when the contracts or configuration change. The proposed next project task remains Day 7 Block 2 acceptance review.
+
+### December 13 Day 7 Block 1 offline Replay demo
+
+December 13, 2026, Asia/Saigon. Ran the existing Windows Replay CLI and regression suite at `ccaf080` with Python `3.14.2`. Created a fresh run directory with separate TOML configurations, logs and alert snapshots. The artifacts and command record are under the ignored `.tmp/day-7-block-1-952db20d/` directory. `summary.json` records the commit, commands, exit codes, counts and schema and privacy check results.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Full Python regression suite | PASS | `366 passed in 4.08s`, exit `0`. See `pytest.log`. |
+| Benign fixture | PASS | CLI accepted `19`, rejected `0`, wrote `0` alerts and exited `0`. `benign.alerts.jsonl` is empty. |
+| Positive fixture | PASS | CLI accepted `20`, rejected `0`, wrote `1` alert and exited `0`. `positive.alerts.jsonl` has one JSON line. |
+| Alert schema and evidence | PASS | Validated the saved line against security-alert v1. Rule `WIDS-MGMT-BURST`, subtype `deauthentication`, count `20`, threshold `20`, window `10000` ms. |
+| Privacy and output files | PASS | `evidence.bssid` is `null`. The alert contains no MAC address literal. Neither configured raw output path exists. The two alert snapshots are the only top-level JSONL files in the run directory. |
+| New Live and Wazuh ingestion runs | NOT RUN | The approved Block 1 uses synthetic inputs and local alert output. |
+
+From the repository root in Windows PowerShell, use a fresh test directory and the documented [Replay demo](../collector/README.md#local-security-alert-demo), which creates fresh configurations and output paths.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/day-7-block-1-pytest-$(New-Guid)"
+```
+
+The proposed next task is to reconcile existing evidence with the open acceptance items in Day 7 Block 2. [Vietnamese results and walkthrough](learning/24-day-7-workload-breakdown.md#kết-quả-block-1)
+
+### December 13 home network address change guidance
+
+Reviewed the recorded F05 access policy and Wazuh Agent enrollment evidence. Documented how to replace an old client source entry in the scoped SSH rule and in the Agent data rule if it uses the same public IPv4 allowlist. The guide covers a fresh private Dashboard tunnel, port `1514` connectivity, and a new Agent keepalive as verification. Documentation links and `git diff --check` are `PASS`. Live Azure rules, connectivity from the new network, and Agent reconnection are `NOT RUN`. The next operational check is a fresh SSH connection after reviewing applicable source rules. The proposed project task remains Day 7 Block 1, which uses offline fixtures. [Vietnamese guidance](learning/22-day-6-workload-breakdown.md#khi-public-ipv4-của-mạng-nhà-thay-đổi)
+
+#### December 13 verification after the VM restarted
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Home network TCP probes | PASS | The owner reported the expected `True`, `True`, `False` results for public VM TCP `22`, `1514`, and `443` respectively. |
+| Windows Agent application state | PASS | `wazuh-agent.state` reported `connected`, with a recent keepalive and a control message recorded one second later in `last_ack`. The state file was one second old when checked. [Agent state field definitions](https://documentation.wazuh.com/current/user-manual/reference/statistics-files/wazuh-agentd-state.html) |
+| Service and socket inspection | FAIL | The Windows session was denied access to query `WazuhSvc`, and the local TCP table snapshot exposed no established socket to remote port `1514`. The fresh Agent state file provides the application-level observation above. |
+| Fresh SSH tunnel, Dashboard sign-in, and new WIDS ingestion | NOT RUN | The checks exercised TCP reachability and the Agent's local connection state. Open a fresh SSH tunnel and verify Dashboard sign-in before presenting a live SOC demo. [Private Dashboard check](playbooks/wazuh-ingestion-recovery.md#verify-private-dashboard-access) |
+
+#### December 13 Dashboard loopback diagnosis
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Windows loopback TCP `8443` | FAIL | Windows returned connection refused for `127.0.0.1:8443`. No listener was visible on that port. The HTTPS probe failed before TLS. |
+| Windows Agent connection | PASS | `wazuh-agent.state` was current and reported `connected` with a recent keepalive and control message from the Manager. |
+| Azure service status | PASS | Authenticated SSH showed `wazuh-dashboard`, `wazuh-indexer`, `wazuh-manager`, and `filebeat` as `active (running)`. The default sandbox denied the SSH connection. Approved network access allowed the read-only service check. |
+| Fresh SSH tunnel and Dashboard HTTPS | PASS | A fresh background SSH forward bound `127.0.0.1:8443` to the VM's `127.0.0.1:443`. The login page returned HTTP `200` using the lab CA with hostname verification. A separate approved probe confirmed that the tunnel persisted after the first command exited. The equivalent probe from the default sandbox timed out. |
+| Dashboard sign-in and new WIDS ingestion | NOT RUN | Access was verified through the unauthenticated Dashboard login page. |
+
+[Vietnamese tunnel diagnosis](learning/22-day-6-workload-breakdown.md#khi-public-ipv4-của-mạng-nhà-thay-đổi) · [PowerShell tunnel procedure](playbooks/wazuh-ingestion-recovery.md#verify-private-dashboard-access)
+
+### December 12 Day 7 workload review
+
+GitHub `main` and local `HEAD` matched `ccaf080`. The commit closed Day 6 with F01–F06 evidence. The working tree already included Graphify notes and generated output, the December 8 workload record, and the standalone beacon smoke project. The four-hour Day 7 plan starts with Replay and the Python baseline. It then reconciles acceptance and packages a reproducible, sanitized demo. The last block covers MVP fixes or CI if the handoff gates pass. [Reviewed commit](https://github.com/congtuan2503/esp32-wireless-ids/commit/ccaf080ed5d35afa80fe604ed23a8a7dfabcdc7e) · [Workload and learning notes](learning/24-day-7-workload-breakdown.md)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Repository and backlog review | PASS | The GitHub connector returned the same SHA as local `HEAD`. GitHub searches returned zero open issues and pull requests. Direct `git ls-remote` failed to resolve `github.com` in the shell. |
+| Python regression baseline | PASS | Python `3.14.2`, `366 passed in 3.86s`. From the repository root in Windows PowerShell, run `& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/day-7-planning-pytest-$(New-Guid)"`. |
+| Acceptance and CI inventory | PASS | Eleven acceptance items remain unchecked. The checklist summary and the root README still describe delivered capabilities as pending. The tracked workflow directory contains only a README, and GitHub returned zero `push` workflow runs for the reviewed commit. |
+| Planning documentation | PASS | Verified four blocks totaling 240 minutes, local Markdown links and headings, four interview questions, and `git diff --check`. |
+| Day 7 demo replay, new Live or Wazuh runs, and benchmarks | NOT RUN | This review establishes the planning baseline. Previous physical Live and private Wazuh results remain in the dated evidence sections. G05 still needs an agreed workload and performance targets. |
+
+The proposed next task is to reproduce both local Replay fixtures in a fresh ignored output directory and record counts, alert schema validation, and privacy results. Review each remaining checklist item against evidence during Day 7.
+
+#### December 12 Day 7 prototype walkthrough
+
+Expanded the [Vietnamese walkthrough](learning/24-day-7-workload-breakdown.md#prototype-day-7) with the Replay CLI flow, detector grouping and window, alert privacy behavior, and the rationale for each handoff block. The walkthrough uses the existing 19-record and 20-record fixtures to explain the threshold boundary and distinguish locally generated alerts from the recorded Wazuh ingestion result. Documentation validation is `PASS` for source references, local links, example fixture counts, and `git diff --check`. Replay and runtime checks are `NOT RUN` for this walkthrough. The first Day 7 block remains the proposed next task.
 
 ### December 11 F05 private Dashboard access
 
@@ -147,9 +428,9 @@ The Windows 11 host runs Replay and a dedicated Wazuh Agent for the existing SOC
 | Azure connectivity | PASS | Windows reached TCP 1514 and TCP 1515 on the lab Manager. The owner verified Manager v4.9.2. |
 | MSI provenance and installation | PASS | Downloaded the official Windows v4.9.2 MSI. Windows reported a valid Authenticode signature from Wazuh, Inc. The vendor checksum URL denied access. Windows Installer succeeded, and the installed executable reported v4.9.2. The MSI and original configuration backup are under the ignored `.tmp/day-6-block-1/` directory. |
 | First Agent startup | FAIL | Agent v4.9.2 rejected the profile generated with an XML declaration. |
-| Agent startup retry and enrollment | PASS | Saved as UTF-8 without BOM or an XML declaration. Agent `esp32-wids-win11-host` received a key, reported `connected`, and logged that it was analyzing the WIDS JSONL file. Startup logs confirmed that inventory, file integrity monitoring, rootcheck, SCA, and Active Response were disabled. |
+| Agent startup retry and enrollment | PASS | Saved as UTF-8 without BOM or an XML declaration. The lab Agent received a key, reported `connected`, and logged that it was analyzing the WIDS JSONL file. Startup logs confirmed that inventory, file integrity monitoring, rootcheck, SCA, and Active Response were disabled. |
 | Agent-side forwarding | PASS | Replay produced one WIDS alert with timestamp `2026-12-11T12:43:16.528Z`. Logcollector recorded one event and zero drops for the WIDS file. The connected Agent's `msg_count` moved from 0 to 1, and its send buffer was empty in the follow-up sample. Before and after snapshots are under `.tmp/day-6-block-1/agent-test-a66018b0/replay-58213421/`. [Agent state counter definitions](https://documentation.wazuh.com/current/user-manual/reference/statistics-files/wazuh-agentd-state.html) |
-| Manager Agent status | PASS | A read-only SSH check on the Azure Manager listed `esp32-wids-win11-host` as `Active` in `agent_control -lc`. |
+| Manager Agent status | PASS | A read-only SSH check on the Azure Manager listed the lab Agent as `Active` in `agent_control -lc`. |
 | Manager event receipt | SKIPPED | The SSH check found `logall=no` and `logall_json=no`. There was no JSON archive and an exact timestamp and rule ID search returned zero matches in the plaintext archive and alert file. The Agent-side send has evidence above. |
 | Custom rule match and Dashboard | NOT RUN | The scoped rule and Dashboard verification are Day 6 blocks 2 and 3. |
 
@@ -162,6 +443,19 @@ Reviewed the supplied Azure NSG screenshot and documented narrower sources for W
 ### December 11 multi-site architecture proposal
 
 Compared centralized telemetry analysis, on-device detection with direct syslog, and a collector gateway at each site. The proposal uses the current Python detector at the site and forwards sanitized alerts to a private central Wazuh deployment. It includes a network topology, a sizing example, and pilot criteria. Documentation checks for local links, diagram structure, sizing arithmetic, and whitespace are `PASS`. Multi-site ingestion and load and outage tests are `NOT RUN`. The next proposed implementation task is the Day 6 single-site Wazuh validation, followed by a multi-sensor pilot if the proposal is approved. [Vietnamese architecture proposal](learning/23-multi-site-wids-architecture.md)
+
+### December 8 Day 6 workload review
+
+December 8, 2026, Asia/Saigon. Local `HEAD` and GitHub `main` matched `70136f6`. GitHub search returned no open issues or pull requests. The working tree already contained Graphify documentation and output and a standalone beacon smoke project. Those changes were outside the Day 6 workload. [Reviewed commit](https://github.com/congtuan2503/esp32-wireless-ids/commit/70136f6d7f5ec3150827a858bf3e6f14af216ae7)
+
+| Check | Result | Evidence or reason |
+| --- | --- | --- |
+| Python baseline | PASS | Python `3.14.2`, 366 tests passed in 4.57 s. From the repository root in Windows PowerShell, run `& .\.venv\Scripts\python.exe -B -m pytest -q --basetemp .tmp/day-6-pytest`, using a fresh temporary path as needed. |
+| Synthetic Replay | PASS | Benign fixture accepted 19 records and wrote 0 alerts. Positive accepted 20 records and wrote one `WIDS-MGMT-BURST` alert with `evidence.bssid` set to `null`. Neither run wrote raw telemetry. Output is under `.tmp/day-6-review-replay-bef1c67f/`. See the [PowerShell demo](../collector/README.md#local-security-alert-demo). |
+| Wazuh rule matching | NOT RUN | The repository contains deployment and rules guidance. The private Manager and proposed rule were outside this review. |
+| Wazuh ingestion and Dashboard | NOT RUN | This review used repository and local Replay evidence. A private lab run is required. |
+
+The next proposed task is to prepare configurable Agent JSON log collection and map the synthetic alert to a Manager rule. The workload allows separate checks for local alert generation, rule matching, and ingestion. Replay replaces its output snapshot at the end of a run. The ingestion plan calls for verifying a second alert through the watched log to check repeat collection. [Vietnamese workload and exercises](learning/22-day-6-workload-breakdown.md)
 
 ### December 5 physical Live lab run
 
@@ -658,6 +952,23 @@ The demo wrote its outputs under the ignored `.tmp/day-3-alert-demo-672aa1bd` di
 ```
 
 E05, E07, and G03 have supporting evidence. The next proposed workload is Day 4, implement and verify the serial adapter with simulated input.
+
+### Graphify setup guide
+
+Date: November 30, 2026, Asia/Saigon.
+
+The local setup guide and generated graph are excluded from the MVP. The following checks describe the original development environment.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Prerequisites | PASS | PowerShell reported uv 0.12.1 and Python 3.14.2. |
+| Documentation | PASS | PowerShell examples parsed, local links resolved, and the example symbol exists in the parser. |
+| CLI installation | PASS | After the user ran setup, `graphify --version` reported 0.9.123. |
+| Existing graph | PASS | The user's `graphify-out/graph.json` parsed with 142 nodes and 374 edges. |
+| HTML export | PASS | `graphify export html` created `graphify-out/graph.html` with the `parse_telemetry` node and a search field. |
+| Tool integration and browser rendering | NOT RUN | The checks ran in PowerShell. |
+
+The graph is optional and is not needed for the demo.
 
 ### Day 2 Replay input contract review
 

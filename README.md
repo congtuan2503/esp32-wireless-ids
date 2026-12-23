@@ -1,135 +1,113 @@
 # ESP32-WIDS
 
-**ESP32 Wireless Threat Detection & SOC Integration** is an authorized-lab project using an ESP32 passive wireless sensor, a Python collector/detection engine, and Wazuh for SOC investigation.
+ESP32-WIDS is a passive wireless intrusion detection system for authorized labs. It checks Wi-Fi management metadata for bursts of deauthentication or disassociation frames. A burst gives an analyst a reason to investigate. It cannot establish intent or prove a successful attack.
 
-Project window: **October 26–November 22, 2026**.
-
-## Current status
-
-The repository provides an ESP-IDF scaffold, versioned schemas, synthetic fixtures, configuration templates, architecture, and a threat model. The offline Replay runner validates bare telemetry and recorded envelopes. It assigns UTC import time to bare telemetry and preserves timestamps in recorded envelopes. [Offline Replay](collector/README.md#offline-replay)
-
-Replay reports and skips invalid records, then continues in file order. Opt-in detection sends the resulting envelopes to the burst rule and writes validated, privacy-filtered JSONL alerts. The serial collector, wireless capture, Wazuh, and GitHub Actions are planned. [Local alert demo](collector/README.md#local-security-alert-demo) · [Progress and test evidence](docs/PROGRESS.md)
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Sensor["ESP32 passive sensor"] -->|"USB Serial: WIDS: + JSON"| Live["Live adapter"]
-    File["Synthetic / sanitized replay"] --> Replay["Replay adapter"]
-    Live --> Validate["Shared validation + UTC reception envelope"]
-    Replay --> Validate
-    Validate --> Detect["Detection engine"]
-    Detect --> Privacy["Privacy filter + alert validation"]
-    Privacy --> JSON["JSON security alert logs"]
-    JSON --> Agent["Wazuh Agent"] --> SIEM["Private Wazuh SIEM"] --> SOC["SOC dashboard"]
-```
-
-This is the target flow. The [full architecture](docs/ARCHITECTURE.md) defines framing, error paths, field types, timing, and component status.
-
-## Repository layout
-
-```text
-.
-├── firmware/            ESP-IDF project and sensor entry point
-│   └── main/            Application entry point and component registration
-├── collector/           Shared parsing, offline Replay, and local alert output
-├── detection/           Python detection and alert generation boundary
-├── schemas/             Versioned JSON contracts and bundled validators
-├── configs/             Tracked TOML templates and ignored local overrides
-├── tests/               Automated checks and synthetic input data
-│   ├── contracts/       Schema, fixture, and configuration checks
-│   ├── unit/            Tests for the telemetry parser, Replay, and detector
-│   └── fixtures/        Examples grouped by data format
-│       ├── telemetry/   Bare sensor telemetry in JSON and JSONL
-│       ├── envelopes/   Host reception envelopes in JSONL
-│       ├── alerts/      Security alert examples in JSON
-│       └── serial/      Synthetic WIDS: lines and device diagnostics
-├── wazuh/               Private SIEM integration
-│   ├── deployment/      Agent wiring and deployment documentation
-│   └── rules/           Manager rules, decoders, and mapping documentation
-├── scripts/             Developer commands for repeatable local checks
-├── docs/                Architecture, planning, and verification records
-│   ├── learning/        Vietnamese explanations and interview preparation
-│   └── playbooks/       SOC investigation and operational recovery procedures
-└── .github/             GitHub repository configuration
-    └── workflows/       GitHub Actions workflows and CI guidance
-```
-
-Each maintained directory has a guide covering its purpose, current contents, and where related changes belong. Start with the guide closest to the files you are changing. The GitHub configuration guide is named `OVERVIEW.md` so the repository home page displays this root README.
-
-Local tooling creates ignored directories such as `.venv/` for Python, `build/` for build output, `.pytest_cache/` for test metadata, and `.tmp/` for temporary files. Local data, logs, and captures also belong in ignored paths.
-
-| Work area | Start here | Check related changes with |
-| --- | --- | --- |
-| Embedded sensor | [Firmware](firmware/README.md) | Collector and contract reviewers when serial framing or telemetry changes. |
-| Input and detection | [Collector](collector/README.md) and [Detection](detection/README.md) | The other Python area when shared validation, timing, or alert output changes. |
-| Data contracts | [Schemas](schemas/README.md) and [Tests](tests/README.md) | Producers and consumers affected by schema changes. Update the matching fixture group and contract checks. |
-| Configuration and tooling | [Configs](configs/README.md), [Scripts](scripts/README.md), and [GitHub](.github/OVERVIEW.md) | The component that reads the settings or runs the check. |
-| SOC integration | [Wazuh](wazuh/README.md) and [SOC playbooks](docs/playbooks/README.md) | Detection and SOC reviewers when alert fields, rules, or triage change. |
-| Project records | [Docs index](docs/README.md) | The applicable checklist and progress entry when recording verification. |
+**Try it offline.** Replay uses synthetic files and runs without an ESP32, a serial port or a Wazuh deployment. [Run the alert demo](#reproduce-the-burst-boundary) · [Review the evidence](#current-status) · [Find a component](#repository-layout)
 
 ## Python setup on Windows 11
 
-Run from this repository's root in PowerShell. Python **3.11–3.14** is the declared range; the current verification environment is **3.14.2**. Other versions in that range are not yet tested. Use `python` rather than assuming the Windows `py` launcher has registered interpreters.
+Run PowerShell from the repository root. Use a separate host environment from ESP-IDF. [pyproject.toml](pyproject.toml) declares Python 3.11–3.14. The Windows checks used Python 3.14.2. A new environment needs access to the Python packages during installation.
 
 ```powershell
 python --version
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e '.[dev,live]'
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pip check
+& .\.venv\Scripts\python.exe -m pip install -e '.[dev,live]'
+& .\.venv\Scripts\python.exe -m pip check
 ```
 
-No shell activation or execution-policy change is needed. Runtime validation uses `jsonschema` with format-checking extras and `referencing`; development uses `pytest`; the optional `live` extra installs PySerial for future serial work. Version ranges are in [pyproject.toml](pyproject.toml); they are not a dependency lockfile. Never replace the ESP-IDF-managed Python environment with this host environment.
-
-If sandboxed Windows execution denies access to its temporary directory, use a writable project-local temporary directory for that shell, then repeat setup:
+The `dev` extra installs pytest. The `live` extra adds PySerial for the Live API. Replay works without PySerial. If this environment is already set up, start here.
 
 ```powershell
-New-Item -ItemType Directory -Force .tmp | Out-Null
-$env:TEMP = (Resolve-Path .tmp).Path
-$env:TMP = $env:TEMP
+& .\.venv\Scripts\python.exe -m collector.replay --config .\configs\replay.example.toml
 ```
 
-Alternatively run the tests through the helper:
+Expect `Accepted records: 2` and exit code `0`. This example validates input only. It leaves telemetry in memory and creates no alert file.
 
-```powershell
-& .\scripts\Test-Schemas.ps1
+### Reproduce the burst boundary
+
+Run the [PowerShell alert demo](collector/README.md#local-security-alert-demo) from the same directory. It creates two TOML files in a fresh ignored folder under `.tmp/`, enables the [sample rule](configs/detection.example.toml) and checks the output files. Both inputs contain synthetic events in one group within 10 seconds.
+
+| Input | Accepted | Expected alert snapshot |
+| --- | ---: | --- |
+| [Benign](tests/fixtures/telemetry/management-burst.benign.jsonl) | 19 | Empty `benign.alerts.jsonl` |
+| [Positive](tests/fixtures/telemetry/management-burst.positive.jsonl) | 20 | One `WIDS-MGMT-BURST` in `positive.alerts.jsonl` |
+
+The 20th event reaches the threshold. Check `event_count = 20`, `threshold = 20`, `window_ms = 10000` and `bssid = null` in the alert's `evidence`. The timestamp reflects host UTC at alert creation. Each completed run replaces its snapshot. Use separate paths to keep both results.
+
+## Current status
+
+| What was verified | Evidence and limits |
+| --- | --- |
+| Physical sensor and Live input | [December 23](docs/PROGRESS.md#live-to-wazuh-block-4-offline-verification) · 129 valid records over USB Serial on channel 11. The passive session contained no qualifying burst. |
+| Live and Replay detection | [Simulated serial parity](docs/PROGRESS.md#day-4-live-and-replay-parity) · Identical synthetic inputs produced matching decisions and filtered alerts with controlled clocks. |
+| Private Wazuh ingestion | [F07 accepted](docs/evidence/live-to-wazuh-f07.md) · The running Live collector automatically appended one redacted synthetic burst alert. Manager and Dashboard matched rule `110100`, level `7`, before shutdown. |
+| Offline tests and delivery | 436 passed, one [known Windows pipeline failure](docs/evidence/live-to-wazuh-f07.md#windows-shutdown). [Acceptance](docs/ACCEPTANCE_CHECKLIST.md) stands at 46/50. CI, benchmarking, publication review and final reporting remain open. |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Device["ESP32 sensor"] -->|USB Serial| Live["Live Python API"]
+    File["Synthetic JSONL"] --> Replay["Replay CLI"]
+    Live --> Validate["Shared validation and UTC envelope"]
+    Replay --> Validate
+    Validate -->|Detection enabled| Rule["Burst detector"]
+    Rule -->|Live| Decision["In-memory decision"]
+    Decision --> Writer["Live CLI and continuous writer"]
+    Writer -->|Append and flush| Log["Watched JSONL log"]
+    Rule -->|Replay| Snapshot["Redacted alert snapshot"]
+    Snapshot -.->|Manual Replay demo only| Log
+    Log --> Agent["Windows Wazuh Agent"]
+    Agent --> Manager["Private Manager and Indexer"]
+    Manager --> Dashboard["SOC Dashboard"]
 ```
 
-If script execution is restricted, use the direct Python test command above. The helper uses the project's `.venv` and propagates pytest's exit code.
+The [Live CLI](collector/README.md#live-cli) publishes each decision while the collector runs. The [private lab verification](docs/evidence/live-to-wazuh-f07.md) substituted synthetic Serial at the input. The dashed step is the earlier [manual Replay demo](wazuh/deployment/README.md#publish-a-synthetic-alert). Keep the snapshot separate from the log watched by the Agent.
 
 ## Contracts and examples
 
-- Firmware serial record: `WIDS:{JSON}` followed by a newline; debug lines without that exact prefix are ignored by the planned collector.
-- Replay uses explicit `telemetry_jsonl` or `received_event_jsonl` input. Each line contains one JSON object. The separate `serial_text` format is reserved for later work.
-- `uptime_ms` is milliseconds since ESP32 boot, **not Unix time**. Python will add UTC `received_at` to a separate [host envelope](schemas/received-event-v1.schema.json).
-- [Telemetry schema](schemas/telemetry-v1.schema.json) and [alert schema](schemas/security-alert-v1.schema.json) reject extra fields and unsupported versions. Format checking is enabled by the bundled validator.
-- [Fixture descriptions](tests/fixtures/README.md) identify which examples intentionally fail validation. All published fixture addresses are synthetic.
+Copy machine-specific settings into ignored `configs/*.local.toml` files. The CLI resolves `--config` from the current directory and relative paths inside the Replay TOML from the repository root in this checkout.
 
-For an offline validation example, after installation:
+| Setting or interface | Behavior |
+| --- | --- |
+| [Replay input](configs/README.md#day-2-replay-input-contract) | Choose `telemetry_jsonl` for bare records or `received_event_jsonl` for recorded envelopes. Use one JSON object per line without a serial prefix. |
+| [Live API](collector/README.md#live-serial-adapter) | Configure the port and baud rate locally. Only lines starting with the exact `WIDS:` prefix enter the parser. Debug text is discarded. |
+| [Time and ordering](docs/ARCHITECTURE.md#host-reception-time-and-event-envelope) | Sensor `uptime_ms` measures milliseconds since boot. Live stamps receipt in UTC. Replay keeps file order and preserves recorded `received_at`, assigning import UTC to bare telemetry. |
+| [Detection](configs/README.md#day-3-detection-configuration) | Set `replay.detection_config_path` and `alerts.output_path` for Replay alerts. The example groups by sensor, BSSID and subtype with a 30-second cooldown. |
+| [Schema checks](schemas/README.md) | Versioned telemetry, reception envelopes and alerts reject unknown fields. Schema validation alone cannot sanitize a real identifier. |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Python cannot import a package | Use the project interpreter from the root. Repeat the editable install and `pip check` above. |
+| Input is rejected or the CLI exits with `1` | Check the reported line and [safe reason code](collector/README.md). Match the selected format and remove serial framing from Replay fixtures. A completed run can still publish valid alerts after skipping bad records. |
+| No alert file or an unexpected count | Check both detection and output paths, then the rule's enabled flag, subtype, group and uptime window. The two-record Quick Start only validates input. |
+| A previous snapshot remains after a failure | Check the exit code and the diagnostic before reusing a file. Fatal errors preserve the previous snapshot. Choose a writable destination distinct from input and configuration. |
+| Local alert exists but the Dashboard is empty | Follow the [ingestion recovery playbook](docs/playbooks/wazuh-ingestion-recovery.md#locate-the-missing-alert). Check the appended line, Agent, Manager match and time filter. Keep Dashboard access private. |
+
+Run the [offline Python suite](tests/README.md) with a fresh temporary directory. If Windows denies access, check the directory permissions in the current shell. The [schema helper](scripts/README.md) runs only the contract file.
 
 ```powershell
-@'
-import json
-from pathlib import Path
-from schemas import validator_for
-
-event = json.loads(Path("tests/fixtures/telemetry/telemetry.valid.json").read_text(encoding="utf-8"))
-validator_for("telemetry").validate(event)
-print("PASS: telemetry example")
-'@ | .\.venv\Scripts\python.exe -
+& .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp ".tmp/pytest-$(New-Guid)"
 ```
-
-Config templates are documented in [configs/README.md](configs/README.md). There is no executable collector CLI yet. ESP-IDF build prerequisites and the unverified build status are documented in [firmware/README.md](firmware/README.md).
 
 ## Safety and limitations
 
-Use only passive monitoring in an authorized laboratory. Do not transmit deauthentication frames, inject packets, or collect/store Wi-Fi payloads or credentials. Confirm a suitable external antenna for ESP32-WROOM-32U before enabling RF; antenna suitability is not yet confirmed. No RF execution is required for this task.
+Monitor only an explicitly authorized lab. The firmware defaults to RF off. Each ESP32-WROOM-32U setup requires a suitable external antenna. Coverage is limited to one configured 2.4 GHz channel and lab BSSID. Interference, driver filtering and queue drops can hide events. Use synthetic Replay to exercise suspicious patterns. Never inject frames or collect payloads or credentials.
 
-Keep real MAC/BSSID and sensitive captures out of GitHub, logs shared publicly, and screenshots. Apply the designed privacy filter before future persistence; the config flags alone are not implemented controls. Keep the Wazuh dashboard private. Read the [threat model](docs/THREAT_MODEL.md) for visibility, authenticity, timing, and device limitations.
+Keep real MACs, BSSIDs, captures and secrets out of shared logs, screenshots and Git. The alert writer omits source and destination addresses and clears the evidence BSSID. Use a non-identifying sensor ID. Review the [threat model](docs/THREAT_MODEL.md) and [private Dashboard access procedure](docs/playbooks/wazuh-ingestion-recovery.md#verify-private-dashboard-access).
+
+## Repository layout
+
+| Work area | Guides |
+| --- | --- |
+| Sensor and transport | [Firmware](firmware/README.md) · [Collector](collector/README.md) · [Architecture](docs/ARCHITECTURE.md) |
+| Decisions and data | [Detection](detection/README.md) · [Contracts](schemas/README.md) · [Configuration](configs/README.md) |
+| Verification | [Tests](tests/README.md) · [Synthetic fixtures](tests/fixtures/README.md) · [Scripts](scripts/README.md) · [CI status](.github/workflows/README.md) |
+| SOC operations | [Wazuh](wazuh/README.md) · [Deployment](wazuh/deployment/README.md) · [Triage](docs/playbooks/wids-mgmt-burst-triage.md) |
+| Project records | [Docs index](docs/README.md) · [Progress](docs/PROGRESS.md) · [Vietnamese learning notes](docs/learning/README.md) |
 
 ## Planning and contribution
 
-Follow [AGENTS.md](AGENTS.md), the [roadmap](docs/ROADMAP.md), and the [acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md). Primary technical documents and source code are in English; explanations and learning notes are in Vietnamese.
-
-Task 1 initialized the local repository on `main`. See the [progress log](docs/PROGRESS.md#initial-git-baseline) for the first commit's scope and verification. Before publishing, review the staged contents for real identifiers and secrets.
+Follow [AGENTS.md](AGENTS.md) and the [GitHub guide](.github/OVERVIEW.md). The [roadmap](docs/ROADMAP.md) records the original plan. Use the [progress log](docs/PROGRESS.md#start-the-next-session-here) for the current milestone. Keep technical documentation in English and learning notes in Vietnamese. Review the exact files intended for publication before sharing.

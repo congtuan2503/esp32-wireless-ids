@@ -1,17 +1,17 @@
 # ESP32-WIDS Architecture and Data Contracts
 
-The versioned schemas, strict parsers, both JSONL Replay formats, burst detector, and local privacy-filtered Replay alert output are implemented. The Live and Wazuh flows below describe the target system.
+The Live CLI receives prefixed Serial records and the Replay CLI reads synthetic or sanitized JSONL. Both use the same telemetry contract and detector. The [physical run](PROGRESS.md#live-to-wazuh-block-4-offline-verification) verified 129 records from the ESP32. A separate [F07 run](evidence/live-to-wazuh-f07.md) used simulated Serial and verified automatic publication through the private Dashboard.
 
 ## Components and ownership
 
 | Component | Responsibility | Current state |
 | --- | --- | --- |
 | `firmware/` | Observe allowed management frames and emit minimal metadata. | Passive receiver and UART serializer implemented. [One lab beacon verified on the physical ESP32](PROGRESS.md#december-5-physical-live-lab-run). |
-| `collector/` | Frame serial input, adapt replay input, validate, attach host reception time, and control persistence. | Shared decoding, both Replay formats, and local Replay alert output implemented. |
+| `collector/` | Frame and validate inputs, attach host reception time and publish alerts. | The [Live CLI](../collector/README.md#live-cli) appends each validated decision. Replay publishes a snapshot after reading the input. |
 | `schemas/` | Versioned contracts and offline schema validator construction. | Implemented and unit-tested. |
-| `detection/` | Evaluate validated events with configurable rules and emit alerts. | Burst detector returns in-memory decisions. |
-| `configs/` | Portable collector/replay/detection templates. | Replay reads input settings and optional detector and alert paths. The detector loads the burst rule table. |
-| `wazuh/` | Host log collection, manager rules, and deployment documentation. | Reserved directories only. |
+| `detection/` | Count eligible events per group and return burst decisions. | Burst detector returns in-memory decisions. |
+| `configs/` | Portable Live, Replay and detection templates. | Live validates Serial, rule, privacy and output settings. Replay supports optional alert export. |
+| `wazuh/` | Host log collection, manager rules, and deployment documentation. | [Windows Agent profile](../wazuh/deployment/README.md), [Manager rule](../wazuh/rules/README.md) and [SOC playbooks](playbooks/README.md) are available. |
 | [`tests/fixtures/`](../tests/fixtures/README.md) | Synthetic examples grouped by telemetry, envelope, alert, and serial format. | Implemented. |
 
 ## Verified parser and Replay
@@ -43,41 +43,29 @@ The [Day 2 acceptance evidence](PROGRESS.md#day-2-exit-evidence) covers both for
 
 ```mermaid
 flowchart TD
-    RF["Authorized lab: management-frame metadata only"]
-    Sensor["ESP32-WROOM-32U passive sensor"]
-    USB["USB Serial: WIDS: + JSON + newline"]
-    Live["Live adapter: bounded lines, exact WIDS: prefix"]
-    Ignore["Ignore debug / blank lines; do not persist raw input"]
-    ReplayFile["Synthetic or sanitized replay file"]
-    Replay["Replay adapter: explicit input format"]
-    Parse["Shared JSON decoding and telemetry validation"]
-    Reject["Reject invalid record; safe error counter"]
-    Envelope["Host envelope: received_at UTC + telemetry"]
-    Engine["Detection engine: sensor session + uptime windows"]
-    Config["Validated configuration"]
-    Privacy["Privacy filter before any persistence"]
-    Events["Optional sanitized event JSONL"]
-    Alert["Separate alert schema validation"]
-    Logs["Privacy-safe JSON security alert logs"]
-    Agent["Wazuh Agent"]
-    SIEM["Private Wazuh SIEM: decoding and rules"]
-    SOC["SOC dashboard and triage"]
-    RF --> Sensor --> USB --> Live
-    Live -->|"no prefix"| Ignore
-    Live -->|"strip one prefix"| Parse
-    ReplayFile --> Replay --> Parse
-    Parse -->|"invalid"| Reject
-    Parse -->|"valid"| Envelope --> Engine
-    Config --> Live
-    Config --> Replay
-    Config --> Engine
-    Envelope --> Privacy
-    Engine --> Privacy
-    Privacy --> Events
-    Privacy --> Alert --> Logs --> Agent --> SIEM --> SOC
+    Sensor["ESP32 metadata FIFO"] -->|UART| Live["Live API"]
+    Live -->|No prefix| Ignore["Discard debug line"]
+    Live -->|Strip WIDS:| Parse["Strict JSON and schema validation"]
+    File["JSONL in file order"] --> Replay["Replay CLI"]
+    Replay --> Parse
+    Parse -->|Invalid| Reject["Report a safe reason"]
+    Parse -->|Valid| Envelope["ReceivedEvent in memory"]
+    Envelope -->|Replay without rule| Count["Report counts"]
+    Envelope -->|Detection enabled| Engine["Group by sensor and subtype, optionally BSSID"]
+    Engine -->|Threshold reached outside cooldown| Decision["BurstDecision"]
+    Decision -->|Live CLI| LiveWriter["Redact, validate and flush each alert"]
+    LiveWriter -->|Append| Log["Watched file on Windows"]
+    Decision -->|Replay| Writer["Filter identifiers and validate alert v1"]
+    Writer --> Snapshot["Replace JSONL snapshot at completion"]
+    Snapshot -.->|Manual Replay demo only| Log
+    Log --> Agent["Wazuh Agent"]
+    Agent --> Manager["Manager rule 110100"]
+    Manager --> SOC["Indexer and private Dashboard"]
 ```
 
-The two routes into the privacy filter represent optional event recording and detection alerts. Every persistent path must apply filtering. See the [component status](#components-and-ownership) for implementation progress.
+The detector runs in `iter_live_decisions` or when Replay selects a rule. The Live API returns decisions to the caller. The foreground runner sends them to the [continuous writer](../collector/README.md#continuous-live-alert-writer). Both publication modes reuse the alert serializer. [Integration tests](../tests/integration/test_live_offline.py) compare the outputs. Raw event persistence is inactive.
+
+Replay writes a snapshot even when it contains zero lines. The dashed edge is a [separate lab publishing step](../wazuh/deployment/README.md#publish-a-synthetic-alert). The operator appends the validated positive line to a distinct file watched by the Agent. Confirm the [rule mapping](../wazuh/rules/README.md#matching-and-alert-level) in the Manager and Dashboard. Use the [recovery playbook](playbooks/wazuh-ingestion-recovery.md) to investigate missing events.
 
 ## Firmware wire framing
 
@@ -95,7 +83,7 @@ The default firmware configuration leaves RF off. Coverage follows the selected 
 
 ## Live serial adapter contract
 
-This contract defines the planned Day 4 Live adapter and the expected outcomes for simulated serial tests. [Configuration settings](../configs/README.md#day-4-live-serial-configuration)
+The [Live API](../collector/README.md#live-serial-adapter) implements this contract. [Simulated serial tests](../tests/unit/test_live.py) exercise framing, failures and reconnect behavior. [Configuration settings](../configs/README.md#day-4-live-serial-configuration)
 
 ### Framing and validation
 
@@ -106,7 +94,7 @@ This contract defines the planned Day 4 Live adapter and the expected outcomes f
 
 ### Connection lifecycle
 
-Validate the documented [Live serial settings](../configs/README.md#day-4-live-serial-configuration) before opening the port. Open the configured port with the configured baud rate and read timeout. If the initial open fails, report an I/O failure and end the run. After a read indicates a transport failure, close the port and clear the framing buffer, any state for discarding an oversized line, and the detector's windows and cooldowns for the connection. Reopen the same configured port. Wait `serial.reconnect_delay_seconds` before each of up to `serial.reconnect_attempts` reopen attempts. A successful reopen starts a fresh session. If retries are disabled or exhausted, end the run with an I/O failure. An operator stop such as Ctrl+C cancels pending retries, discards incomplete input, and closes any open port.
+The following reconnect policy applies to `iter_live_decisions`. The single-connection `iter_live` iterator reports read failures directly. Validate the documented [Live serial settings](../configs/README.md#day-4-live-serial-configuration) before opening the port. Open the configured port with the configured baud rate and read timeout. If the initial open fails, report an I/O failure and end the run. After a read indicates a transport failure, close the port and clear the framing buffer, any state for discarding an oversized line, and the detector's windows and cooldowns for the connection. Reopen the same configured port. Wait `serial.reconnect_delay_seconds` before each of up to `serial.reconnect_attempts` reopen attempts. A successful reopen starts a fresh session. If retries are disabled or exhausted, end the run with an I/O failure. An operator stop such as Ctrl+C cancels pending retries, discards incomplete input, and closes any open port.
 
 ```mermaid
 flowchart TD
@@ -151,7 +139,7 @@ Use an injected clock for reception timestamps and a fake wait for reconnect del
 | Initial open fails | Report the open failure and end the run with zero reopen attempts. |
 | Transport fails mid-line and the port reopens on the second attempt | Default settings wait one second before each of two attempts. The new session starts with empty framing state and detector windows and cooldowns, including when sensor uptime increases. |
 | Transport fails while the adapter is discarding an oversized line | A successful reopen clears discard state so the new session's first complete valid line is accepted. |
-| Reconnect between increasing uptimes with an active window and cooldown | With threshold `3`, window `1000 ms`, and cooldown `1000 ms`, feed `100`, `400`, `600 ms` before reconnect and `700`, `800`, `900 ms` after it for the same sensor and group. Expect alerts only at `600` and `900 ms`, each with a count of `3`. |
+| Reconnect between increasing uptimes with an active window and cooldown | With threshold `3`, window `1000 ms`, and cooldown `1000 ms`, feed `100`, `400`, `600 ms` before reconnect and `700`, `800`, `900 ms` after it for the same sensor and group. Expect decisions only at `600` and `900 ms`, each with a count of `3`. |
 | Transport fails and reopen attempts all fail | Default settings wait one second before each of exactly three attempts, then end with an I/O failure. |
 | Non-default port, baud rate, read timeout, and retry policy | Both initial open and reopen use the configured serial settings. A policy of one attempt with a `0.25` second delay waits once for that duration, then tries once and ends with an I/O failure if the reopen fails. |
 | Transport fails with `reconnect_attempts = 0` | End with an I/O failure without scheduling a reopen. |
@@ -200,32 +188,25 @@ Schema: [received-event-v1.schema.json](../schemas/received-event-v1.schema.json
 }
 ```
 
-The future collector can format its sampled aware clock as:
+The [host clock helper](../collector/timestamps.py) requires an aware datetime and normalizes it to UTC with exactly three fractional digits and an uppercase `Z`. Live samples receipt time before parsing each complete candidate. Serial buffering and clock synchronization limit its accuracy. Recorded envelopes keep their original UTC timestamps.
 
-```python
-from datetime import UTC, datetime
-
-received_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-```
-
-This snippet defines formatting, not an implemented collector. Inject a clock in later tests. Require uppercase `T`/`Z` and exactly three fractional digits. `received_at` is host receipt time, not exact RF capture time; serial buffering and clock synchronization affect its accuracy. Never call `datetime.fromtimestamp(uptime_ms / 1000)` to create it.
-
-Detection windows will use sensor `uptime_ms` within a sensor session in both modes. Host wall-clock corrections must not change window membership. A lower uptime conservatively begins a new session and clears detection windows/cooldowns; reconnect also clears state. Preserve file order; do not silently reorder replay. Equal uptime is allowed. Without boot IDs or sequence numbers, reboot versus out-of-order data and duplicate frames cannot be distinguished reliably. Record that limitation rather than claiming exact deduplication or cross-sensor time correlation. Use host monotonic time only for operational timeouts and pacing.
+Detection windows use sensor `uptime_ms` within a sensor session in both modes. Host wall-clock corrections must not change window membership. A lower uptime conservatively begins a new session and clears detection windows/cooldowns; reconnect also clears state. Preserve file order; do not silently reorder replay. Equal uptime is allowed. Without boot IDs or sequence numbers, reboot versus out-of-order data and duplicate frames cannot be distinguished reliably. Record that limitation rather than claiming exact deduplication or cross-sensor time correlation. Use host monotonic time only for operational timeouts and pacing.
 
 ## Live and Replay Mode design
 
 | Aspect | Live Mode | Replay Mode |
 | --- | --- | --- |
 | Input | Configurable serial port and baud rate. | File with explicit format, no serial dependency. |
-| Framing | Exact `WIDS:` prefix; ignore debug lines. | `telemetry_jsonl`: bare telemetry; `received_event_jsonl`: host envelopes; `serial_text`: prefixed serial lines. No content-based format guessing. |
+| Framing | Exact `WIDS:` prefix; ignore debug lines. | `telemetry_jsonl`: bare telemetry; `received_event_jsonl`: host envelopes. Both require unprefixed JSONL. The CLI rejects `serial_text`. |
 | Validation | Shared telemetry validator. | Same telemetry validator, plus envelope validation where applicable. |
-| UTC reception | Sample aware host UTC on each complete record. | Preserve recorded `received_at`; bare telemetry/serial text gets replay import UTC, explicitly not original capture time. |
+| UTC reception | Sample aware host UTC on each complete record. | Preserve recorded `received_at`; bare telemetry gets UTC at import. |
 | Rule time | Sensor uptime within session. | Same uptime/session policy, independent of replay speed. |
 | Ordering | Receive order; clear state on reconnect/lower uptime. | File order; lower uptime clears state as a session boundary. |
-| Pacing | Input arrival rate. | Default no delay; future pacing may follow nonnegative uptime deltas. |
-| Error reporting | Safe counters and [bounded reconnect](#connection-lifecycle). | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
+| Pacing | Input arrival rate. | No artificial delays. File order and pacing are fixed. |
+| Alert publication | Append and flush each alert while running. | Replace the separate snapshot at completion when detection is enabled. |
+| Error reporting | Safe rejection callback or logger and [bounded reconnect](#connection-lifecycle). | Skip invalid records with a safe reason and line number. Stop on file I/O errors. |
 
-The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. The detector uses sensor uptime for decisions. Replay parity tests should compare decisions and evidence with a controlled clock.
+The Replay runner preserves file order in both formats. Bare records receive UTC import time, while recorded envelopes retain reception timestamps. The detector uses sensor uptime for decisions. [Parity tests](../tests/unit/test_live.py) compare decisions and alert output with controlled clocks.
 
 ## Security alert contract 1.0
 
@@ -238,11 +219,11 @@ Schema: [security-alert-v1.schema.json](../schemas/security-alert-v1.schema.json
 | `rule_id` | string | `WIDS-` followed by 1–48 uppercase letters, digits, underscores, or hyphens. |
 | `event_type` | string enum | `management_frame_burst` in this initial contract. |
 | `sensor_id` | string | Same logical ID contract as telemetry. |
-| `severity` | string enum | `low`, `medium`, `high`, or `critical`; future Wazuh mapping is separate. |
+| `severity` | string enum | `low`, `medium`, `high`, or `critical`. The [lab rule](../wazuh/rules/README.md) maps matching `medium` bursts to level `7`. |
 | `timestamp` | string | Host alert creation UTC, same canonical millisecond format as `received_at`. |
 | `evidence` | object | Closed metadata-only structure described below. |
 
-All evidence fields are required: `frame_subtype` (`deauthentication` or `disassociation`), `event_count`, `threshold`, `window_ms` (positive safe integers), and `bssid` (canonical MAC string or null). No arbitrary dictionaries, payloads, or free-text messages are accepted. Structural validation does not prove `event_count >= threshold`, window consistency, sensor authenticity, or correct severity; future rule tests must establish those semantics.
+All evidence fields are required: `frame_subtype` (`deauthentication` or `disassociation`), `event_count`, `threshold`, `window_ms` (positive safe integers), and `bssid` (canonical MAC string or null). No arbitrary dictionaries, payloads, or free-text messages are accepted. Structural validation does not prove `event_count >= threshold`, window consistency, sensor authenticity, or correct severity. [Detector tests](../tests/unit/test_detection.py) check counting and suppression. [Alert tests](../tests/unit/test_alerts.py) verify the mapping.
 
 The [alert sample](../tests/fixtures/alerts/alert.valid.json) was generated as a synthetic fixture for schema validation.
 

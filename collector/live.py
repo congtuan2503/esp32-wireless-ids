@@ -79,6 +79,11 @@ class LiveSettings:
         except (OSError, ValueError):
             raise LiveConfigError("could not read the Live TOML configuration") from None
 
+        return cls.from_mapping(config)
+
+    @classmethod
+    def from_mapping(cls, config: dict[str, object]) -> "LiveSettings":
+        """Validate serial settings from an already parsed Live document."""
         serial_settings = config.get("serial")
         collector_settings = config.get("collector")
         if not isinstance(serial_settings, dict) or not isinstance(collector_settings, dict):
