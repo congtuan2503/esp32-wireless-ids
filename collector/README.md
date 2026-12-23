@@ -18,6 +18,31 @@ Put adapter-specific behavior in the collector and route both inputs through the
 
 Start input changes with the [data flow and framing contract](../docs/ARCHITECTURE.md). Use the [telemetry](../tests/fixtures/telemetry/README.md), [envelope](../tests/fixtures/envelopes/README.md), or [serial](../tests/fixtures/serial/README.md) fixture group that matches the input being tested.
 
+## Live CLI
+
+[collector.live_cli](live_cli.py) runs in the foreground. Use the project virtual environment from the repository root on Windows. To validate an example offline, create a disposable configuration with a simulated port name. The check reads TOML and path metadata without opening a port or creating an alert log.
+
+```powershell
+$demo = ".tmp/live-check-$(New-Guid)"
+New-Item -ItemType Directory -Path $demo -Force | Out-Null
+$sample = Get-Content -Raw -LiteralPath .\configs\live.example.toml
+$sample.Replace('"CHANGE_ME"', '"COM97"') | Set-Content -Encoding ascii -LiteralPath "$demo/live.toml"
+& .\.venv\Scripts\python.exe -B -m collector.live_cli --config "$demo/live.toml" --check-config
+$LASTEXITCODE
+```
+
+Expect `Live configuration valid.` and code `0`. The tracked example deliberately fails with code `2` until the placeholder is replaced. Keep the simulated example for offline checks only. The check does not test port availability, file permissions, the last line of an existing log or Agent access.
+
+For an authorized deployment, use a separate ignored `configs/live.local.toml` with the verified port, rule file and [watched log](../wazuh/deployment/README.md#live-log-alignment). The runtime entry point is `python -m collector.live_cli --config configs/live.local.toml` using the project interpreter. Only one process may write the Live log. The runner opens the writer before connecting to Serial, so a failed serial open can leave an empty log. Never share the log with the Replay snapshot writer.
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Configuration passed, or the session stopped cleanly (including Ctrl+C during serial read or reconnect wait). |
+| `1` | Operational failure such as initial open failure, exhausted retries, incomplete log tail or uncertain publication. Inspect the log before restarting after a write interruption. |
+| `2` | Invalid arguments or configuration. Check mode, serial settings, detector path, both privacy flags and output conflicts in the [contract](../configs/README.md#live-to-wazuh-configuration-contract). |
+
+The runner reports rejection codes to stderr and prints counts of successful alert writes and rejected records on exit. Debug lines do not count. The detector stays inactive when disabled in its TOML and the CLI warns at startup. Local counts do not confirm Wazuh delivery. [Runner tests](../tests/unit/test_live_cli.py) inject simulated Serial and wait functions.
+
 ## Live serial adapter
 
 `LiveSettings.from_toml(Path(...))` validates the serial, framing, and reconnect settings before a connection is opened. `iter_live(settings)` opens one connection when iteration begins and yields valid `ReceivedEvent` values in receive order. Use `contextlib.closing` to release the port if the consumer stops before a read fails. The default port factory uses the optional `live` dependency, PySerial. [Live configuration](../configs/README.md#day-4-live-serial-configuration)
@@ -73,6 +98,46 @@ From the repository root in Windows PowerShell, run the parity tests over the ex
 The test reads the same JSONL lines through `iter_replay` and through simulated serial after adding `WIDS:` to each line. Both paths use the same rule and a fixed reception clock. It compares full `BurstDecision` values first, including the triggering uptime. Then the shared alert writer uses a fixed creation clock to produce two byte-identical files in a pytest temporary directory.
 
 The 19-record benign case yields two empty alert files. The 20-record positive case yields one `WIDS-MGMT-BURST` alert per file, triggered at 2,000 ms with `event_count = 20`, `threshold = 20`, and `window_ms = 10000`. The alert passes security-alert v1 and has `evidence.bssid = null`. The temporary directory contains only the two alert files. [Recorded results](../docs/PROGRESS.md#day-4-live-and-replay-parity)
+
+## Continuous Live alert writer
+
+[LiveAlertWriter](live_writer.py) accepts one `BurstDecision` at a time. The caller owns the path and must ensure **one writer per log**. Use a separate destination from Replay snapshots. The writer has no interprocess lock. The [Block 1 contract](../configs/README.md#live-to-wazuh-configuration-contract) describes the CLI checks. The Live API still yields decisions to its caller.
+
+This offline example consumes an existing synthetic fixture. Run it from the repository root in Windows PowerShell. It writes only to a new temporary directory and checks visibility while the writer remains open.
+
+```powershell
+@'
+from pathlib import Path
+from uuid import uuid4
+from collector.live_writer import LiveAlertWriter
+from collector.replay import iter_replay
+from detection.burst import ManagementFrameBurstDetector
+from detection.config import BurstConfig
+
+log = Path(".tmp") / f"writer-{uuid4().hex}" / "alerts.jsonl"
+rule = BurstConfig.from_toml(Path("configs/detection.example.toml"))
+detector = ManagementFrameBurstDetector(rule)
+source = Path("tests/fixtures/telemetry/management-burst.positive.jsonl")
+with LiveAlertWriter(log) as writer:
+    for event in iter_replay(source, input_format="telemetry_jsonl"):
+        decision = detector.observe(event)
+        if decision is not None:
+            writer.write(decision)
+    assert len(log.read_bytes().splitlines()) == 1
+    print("One alert visible before close")
+'@ | .\.venv\Scripts\python.exe -B -
+```
+
+The writer creates missing parent directories and opens the file for reading and appending. It reads only the final byte of a nonempty log to check for LF. It does not validate historical records. Each new decision passes through [serialize_alert](alerts.py) before any write. The writer appends one unbuffered UTF-8 line with LF and calls `flush()`. Earlier lines remain intact across restarts. A successful return establishes local publication only. Power-loss durability and delivery to the Agent require separate evidence.
+
+| Failure | Behavior and recovery |
+| --- | --- |
+| Open or tail check fails | Check read and append permissions. Preserve an unterminated file for restricted inspection and resolve the incomplete tail before restarting. The writer never repairs or truncates it. |
+| Alert fails schema validation | `AlertOutputError` identifies the failure without printing the record. No bytes from that decision are appended. |
+| Short write, write error or flush error | The line may be absent, partial or complete. This writer refuses further writes. Stop and reconcile the tail with downstream evidence before starting a new writer. Never blindly retry. |
+| Close fails | A close error raises `AlertOutputError`. During another exception, cleanup logs a safe message and preserves the original failure. |
+
+See the [independent reader and failure tests](../tests/unit/test_live_writer.py). Agent path alignment and private ingestion remain separate [deployment checks](../wazuh/deployment/README.md#live-log-alignment).
 
 ## Offline Replay
 
