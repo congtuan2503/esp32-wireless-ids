@@ -1,9 +1,13 @@
 # ESP32-WIDS — Four-Week Roadmap
 
 Planning window: **October 26–November 22, 2026**, inclusive (28 days).
-Status recorded on **October 27, 2026**, Asia/Saigon.
+Original planning snapshot from **October 27, 2026**, Asia/Saigon.
 
-This roadmap describes planned work. The documentation foundation and Week 1 Task 1 bootstrap/contracts are complete. The collector, replay runner, capture, detection, SIEM integration, and CI remain future work. Each implementation milestone requires a separate user request; dates do not authorize automatic implementation.
+The milestones and dependency table below preserve the original plan. For results after this window, use the [latest progress entry](PROGRESS.md#start-the-next-session-here) and [acceptance checklist](ACCEPTANCE_CHECKLIST.md). The lab recorded [physical reception](PROGRESS.md#december-5-physical-live-lab-run) and [synthetic Wazuh ingestion](PROGRESS.md#december-11-block-3-live-wazuh-verification) in December. Each implementation milestone requires a separate user request.
+
+## Pre-handoff addition approved December 23, 2026
+
+[Live-to-Wazuh Continuous Integration](DELIVERY_PLAN_7_DAYS.md#live-to-wazuh-continuous-integration) completed between Day 7 Blocks 3A and 3B. [F07 accepted on December 23](evidence/live-to-wazuh-f07.md). A simulated Serial burst reached the private Manager and Dashboard through automatic Live publication. Physical reception was verified separately. The Windows pipeline exit limitation is documented. The remaining [four items](ACCEPTANCE_CHECKLIST.md) include GitHub Actions under G02. The four-week dates below remain historical.
 
 ## Target architecture
 
@@ -116,10 +120,10 @@ Exit criteria:
 
 ## Dependencies and schedule risks
 
-| Dependency | Current evidence | Effect / planned response |
+| Dependency | Evidence on October 27 | Effect / planned response |
 | --- | --- | --- |
 | Suitable external antenna | Not confirmed | Keep RF tests blocked; proceed with offline documents, replay, tests, and builds as appropriate. |
-| Installed ESP-IDF and Python versions | Host Python 3.14.2 verified; `idf.py`/`IDF_PATH` unavailable in the current shell | Verify the installed SDK from its own terminal before version-dependent firmware work. |
+| Installed ESP-IDF and Python versions | Host Python 3.14.2 verified; `idf.py`/`IDF_PATH` unavailable in the planning session | Verify the installed SDK from its own terminal before version-dependent firmware work. |
 | ESP32 and COM4 availability | User-provided target only | Verify when live work is requested; port remains configurable. |
 | Wazuh environment and access | Not inspected | Establish deployment details before integration; local alerts alone do not prove ingestion. |
 | Git repository / remote | Local repository initialized on `main` in Week 1 Task 1; no commit or remote | Remote setup, publishing, and CI remain future work. |

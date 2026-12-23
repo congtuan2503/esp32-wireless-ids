@@ -1,6 +1,6 @@
 # ESP32-WIDS — Overall Acceptance Checklist
 
-Last reviewed on **December 2, 2026**, Asia/Saigon, after the Day 4 simulated serial and Replay parity tests.
+Last reviewed on **December 23, 2026**, Asia/Saigon. [Blocks 2A and 2B](PROGRESS.md#december-23-day-7-blocks-2a-and-2b) accepted six items. [Block 3A](PROGRESS.md#december-23-day-7-block-3a) verified G06. The [approved Live-to-Wazuh milestone](PROGRESS.md#december-23-live-to-wazuh-milestone) added F07 before handoff. [Block 6](evidence/live-to-wazuh-f07.md) accepted F07. **46 of 50** are accepted in the local working tree. G02, G05, G08 and G09 remain open.
 
 Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
 
@@ -19,8 +19,8 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [x] B02 — ESP32 target, serial device, authorized lab scope, and suitable external antenna are confirmed before RF testing. [Lab prerequisites](PROGRESS.md#december-5-physical-live-lab-run)
 - [x] B03 — Architecture documents separate sensor, input adapters, parser, detection, alert output, and SIEM integration.
 - [x] B04 — Versioned telemetry and alert schemas define required fields, types, bounds, and unsupported-version behavior.
-- [ ] B05 — Timestamp units, clock origins, sensor restart, replay timing, and out-of-order-event policy are documented and tested where implemented.
-- [ ] B06 — Ports, paths, thresholds, and detection parameters are configurable; no secrets or machine-specific paths are hard-coded.
+- [x] B05 — Timestamp units, clock origins, sensor restart, replay timing, and out-of-order-event policy are documented and tested where implemented. [Clock, ordering and session tests](PROGRESS.md#block-2a-technical-evidence)
+- [x] B06 — Ports, paths, thresholds, and detection parameters are configurable; no secrets or machine-specific paths are hard-coded. [Configuration checks and scan scope](PROGRESS.md#block-2a-technical-evidence)
 - [x] B07 — MAC/BSSID sanitization and handling of any retained network identifiers are documented with privacy-safe examples.
 
 ## C — ESP32 passive sensor
@@ -40,7 +40,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [x] D03 — Both input modes feed the same validation/detection path. [Live and Replay parity](PROGRESS.md#day-4-live-and-replay-parity)
 - [x] D04 — Parser tests cover valid events, malformed JSON, truncated/empty lines, missing/invalid fields, and unsupported versions. [Day 1 verification](PROGRESS.md#day-1-shared-telemetry-parser).
 - [x] D05 — File errors, serial disconnect/reconnect, invalid input, and clean shutdown have explicit behavior and relevant tests. [Replay errors](PROGRESS.md#day-2-replay-acceptance) · [Simulated reconnect and shutdown](PROGRESS.md#day-4-live-reconnect)
-- [ ] D06 — Python modules use type hints and explicit exception handling without silent data loss.
+- [x] D06 — Python modules use type hints and explicit exception handling without silent data loss. [Host module review and failure-path tests](PROGRESS.md#block-2a-technical-evidence)
 - [x] D07 — Replay ordering/time semantics are reproducible and verified. [Day 2 ordering and clock checks](PROGRESS.md#day-2-replay-acceptance).
 
 ## E — Detection and JSON alerts
@@ -50,7 +50,7 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [x] E03 — Tests cover benign activity, synthetic bursts, threshold/window boundaries, event grouping, and repeated events. [Boundary verification](PROGRESS.md#day-3-detector-boundary-verification)
 - [x] E04 — Suppression/cooldown behavior is defined and tested to control duplicate alerts. [Cooldown evidence](PROGRESS.md#day-3-detector-prototype)
 - [x] E05 — Alerts validate against the agreed schema and include rule identity, severity, timing, and explainable evidence. [Local alert verification](PROGRESS.md#day-3-local-replay-alerts)
-- [ ] E06 — Known false positives, visibility limits, and the distinction between anomaly and confirmed attack are documented.
+- [x] E06 — Known false positives, visibility limits, and the distinction between anomaly and confirmed attack are documented. [Rule, threat model and triage review](PROGRESS.md#block-2a-technical-evidence)
 - [x] E07 — Published alert samples and test fixtures contain only synthetic or properly sanitized identifiers. [Fixture and privacy evidence](PROGRESS.md#day-3-local-replay-alerts)
 
 ## F — Wazuh and SOC workflow
@@ -61,19 +61,20 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [x] F04 — A SOC workflow explains alert discovery, triage, evidence review, false-positive handling, and escalation criteria. [Triage playbook](playbooks/wids-mgmt-burst-triage.md)
 - [x] F05 — Dashboard evidence is sanitized, credentials are protected, and the dashboard is not publicly exposed. Azure denies direct TCP `443`, the old allow is removed, and a fresh SSH tunnel returns the expected alert. [Private Dashboard verification](PROGRESS.md#december-11-f05-private-dashboard-access)
 - [x] F06 — Agent interruption, ingestion failure, and recovery procedures are documented and validated where feasible. [Recovery playbook](playbooks/wazuh-ingestion-recovery.md) · [Block 4 exercise](PROGRESS.md#december-11-block-4-soc-triage-and-ingestion-recovery)
+- [x] F07 — Live-to-Wazuh Continuous Integration. Simulated Serial through the running Live collector adds zero lines for benign input and one validated, redacted line for the positive fixture without manual publication. Preserve existing lines and verify the same alert on the private Manager and Dashboard (rule `110100`, level `7`) before shutdown. [Required checks and evidence](DELIVERY_PLAN_7_DAYS.md#live-to-wazuh-continuous-integration) [Verified evidence and Windows exit limitation](evidence/live-to-wazuh-f07.md)
 
 ## G — Tests, CI, and delivery
 
-- [ ] G01 — Parser, detection, and error-case pytest suites pass with recorded commands and results.
+- [x] G01 — Parser, detection, and error-case pytest suites pass with recorded commands and results. [366 passing tests on Python 3.14.2](PROGRESS.md#block-2a-technical-evidence)
 - [ ] G02 — Automated CI checks run on the repository without ESP32, secrets, or a live SIEM; results are traceable to a commit/run.
 - [x] G03 — End-to-end replay results are reproducible from documented Windows commands and safe fixtures. [PowerShell demo evidence](PROGRESS.md#day-3-local-replay-alerts)
 - [x] G04 — Live validation is separately evidenced; an offline-only demonstration is not presented as live acceptance. [Physical Live evidence](PROGRESS.md#december-5-physical-live-lab-run)
 - [ ] G05 — Performance targets are agreed before benchmarking; reported results include workloads, environment, measurement method, and limits.
-- [ ] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration.
-- [ ] G07 — Vietnamese learning notes include concepts, design reasoning, flow, example, and at least three interview questions per task.
+- [x] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration. [Fresh Windows environment, Replay checks and operations review](PROGRESS.md#december-23-day-7-block-3a)
+- [x] G07 — Vietnamese learning notes include concepts, design reasoning, flow, example, and at least three interview questions per task. [Local review of 26 notes, including three untracked notes](PROGRESS.md#block-2b-delivery-evidence)
 - [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Week 1 Task 1 accepted architecture, schema contracts, and the documented privacy policy with synthetic examples. Day 1 accepted the single-record parser tests. Day 2 accepted offline Replay for both JSONL formats. Day 3 verified detection and privacy-filtered local alerts with synthetic Replay. Day 4 verified the Live adapter, reconnect, and Live/Replay parity with simulated serial. The recorded SDK setup and scaffold build support B01. Day 5 accepted C01–C06 from clean builds, source review, synthetic tests, and coverage documentation. A physical lab beacon then provided evidence for B02, C07, and G04. SIEM, CI, and benchmarks require further evidence. B05 and B06 remain open for runtime checks. See the progress log for task-specific evidence.
+Day 6 accepted F01–F06, including [synthetic Replay ingestion in Wazuh](PROGRESS.md#december-11-block-3-live-wazuh-verification) and [private Dashboard access](PROGRESS.md#december-11-f05-private-dashboard-access). The [Day 7 delivery review](PROGRESS.md#block-2b-delivery-evidence) records the original gaps. Automatic Live publication, CI, performance targets and measurements, publishing review and final reporting remain open.
 
 The [earlier UART-only smoke test](PROGRESS.md#uart-only-smoke-test) used a synthetic record on the physical board. C05 records offline wire compatibility for the current C serializer. The [physical Live run](PROGRESS.md#december-5-physical-live-lab-run) records actual sensor reception and physical UART evidence for C07 and G04.
