@@ -43,7 +43,7 @@ The 20th event reaches the threshold. Check `event_count = 20`, `threshold = 20`
 | Physical sensor and Live input | [December 23](docs/PROGRESS.md#live-to-wazuh-block-4-offline-verification) · 129 valid records over USB Serial on channel 11. The passive session contained no qualifying burst. |
 | Live and Replay detection | [Simulated serial parity](docs/PROGRESS.md#day-4-live-and-replay-parity) · Identical synthetic inputs produced matching decisions and filtered alerts with controlled clocks. |
 | Private Wazuh ingestion | [F07 accepted](docs/evidence/live-to-wazuh-f07.md) · The running Live collector automatically appended one redacted synthetic burst alert. Manager and Dashboard matched rule `110100`, level `7`, before shutdown. |
-| Offline tests and delivery | 436 passed, one [known Windows pipeline failure](docs/evidence/live-to-wazuh-f07.md#windows-shutdown). [Acceptance](docs/ACCEPTANCE_CHECKLIST.md) stands at 47/50 after the [local publication review](docs/evidence/publication-review-g08.md). CI, benchmarking and final reporting remain open. |
+| Offline tests and delivery | Windows local regression passed 463 tests with one [known pipeline XFAIL](docs/evidence/live-to-wazuh-f07.md#windows-shutdown). See [CI verification](docs/evidence/github-actions-g02.md), the [publication review](docs/evidence/publication-review-g08.md) and [acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md). |
 
 ## Architecture
 

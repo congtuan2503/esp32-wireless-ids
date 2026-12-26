@@ -33,5 +33,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [27](27-distributed-wids-research.md) | Post-MVP Distributed WIDS research, competing solutions, integration options and pilot decision criteria. |
 | [28](28-soc-demo-walkthrough.md) | Ten-minute SOC presenter script, Replay boundary, historical F07 correlation and triage decisions. [English runbook](../demos/soc-demo-walkthrough.md) |
 | [29](29-publication-security-review.md) | Publication review, Git history, local exclusions and distinguishing synthetic identifiers from lab data. [G08 evidence](../evidence/publication-review-g08.md) |
+| [30](30-github-actions-ci.md) | Windows CI, interpreting JUnit results and tracing the revision tested by GitHub Actions. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

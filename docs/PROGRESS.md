@@ -5,6 +5,8 @@ Last updated: **December 26, 2026**, Asia/Saigon.
 
 ## Current status
 
+**Day 7 Block 4B in progress.** [Windows CI](evidence/github-actions-g02.md) is ready for remote verification. G02 remains open pending a successful PR run.
+
 **Day 7 Block 4A complete.** [Assessment and reproduction](#december-26-day-7-block-4a) found no blocker for the scripted Replay demo. The Windows pipeline interruption remains a medium operational limitation. Recommend offline CI for Block 4B. Acceptance stays at 47/50.
 
 **Day 7 Block 3C complete.** [G08 accepted](evidence/publication-review-g08.md) for the 130-file handoff selection. The [checklist](ACCEPTANCE_CHECKLIST.md) now has 47 of 50 items accepted. G02, G05 and G09 remain open. No release was published.
@@ -51,9 +53,15 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Next proposed task is Day 7 Block 4B, offline CI for G02.** Budget 60 minutes for the workflow and verification, followed by 15 minutes for Block 4C. Recheck the handoff selection after changes. G02 requires a successful remote run tied to a commit. No workflow was created in Block 4A.
+**Verify the Block 4B PR run.** Record the tested revision and workflow outcome before accepting G02. Block 4C is the subsequent handoff update.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 26 Day 7 Block 4B
+
+Added the [Windows workflow](../.github/workflows/ci.yml), [JUnit policy](../scripts/check_ci_results.py), [unit tests](../tests/unit/test_ci_results.py), [G02 record](evidence/github-actions-g02.md) and [Vietnamese walkthrough](learning/30-github-actions-ci.md). Updated the workflow, script, test and repository guides and extended the [G08 inventory](evidence/publication-review-g08.md). No change to the detector, firmware, Windows XFAIL condition or lab.
+
+Local checks PASS. The 27 new validator tests passed. Full Windows regression on Python 3.14.2 and pytest 9.1.1 gave 463 passed and one known XFAIL in 14.98 seconds. The validator accepted the 464-case XML with no ordinary skips. YAML structure and both PowerShell steps passed local checks. [Reproduction commands](../tests/README.md#windows-ci-reproduction).
 
 ### December 26 Day 7 Block 4A
 

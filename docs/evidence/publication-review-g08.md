@@ -2,7 +2,17 @@
 
 December 26, 2026 · Asia/Saigon · Day 7 Block 3C
 
-The **local handoff candidate** is based on `29fe03c7a8510719739b2017ee78b9effd959577`. The review covers the file contents on disk, including changes since that commit. The candidate has no release commit or remote publication. Repeat the checks if the selection or bytes change.
+## Block 4B scope extension
+
+The current handoff selection includes the original 130 paths plus five CI files. They are the [workflow](../../.github/workflows/ci.yml), [result validator](../../scripts/check_ci_results.py), [validator tests](../../tests/unit/test_ci_results.py), [G02 evidence](github-actions-g02.md) and [learning note](../learning/30-github-actions-ci.md). Use the 135-path check below for Block 4B. The original Block 3C evidence follows for comparison.
+
+The CI review includes the official action pins, read-only permissions, synthetic fixtures, temporary XML handling and the allowlisted summary fields. The workflow does not upload raw XML or the contents of the temporary directory. GitHub job logs are public. Keep real input and credentials out of tests.
+
+**PASS before the PR.** Compared the selection with the 130 paths at `1e38c4f` plus the five files above. All local references resolved. The two new 40-character matches in the YAML were verified action commit IDs. No new credential, real wireless identifier, raw report or capture was found. All 21 shared exclusions and eight local files remained excluded on the review workstation.
+
+## Original Block 3C selection
+
+The **original local handoff candidate** was based on `29fe03c7a8510719739b2017ee78b9effd959577`. That review covered the file contents on disk, including changes since that commit. No release was published in Block 3C. Repeat the checks if the selection or bytes change.
 
 ## File selection
 
@@ -53,15 +63,17 @@ git ls-files -ci --exclude-standard
 git check-ignore -v --no-index -- configs/demo.local.toml .tmp/demo.jsonl trace.pcapng docs/learning/13-graphify-codex-setup.md firmware/tools/beacon_rx_smoke/main/main.c
 
 $extra = @(
-    'docs/demos/soc-demo-walkthrough.md'
-    'docs/learning/28-soc-demo-walkthrough.md'
-    'docs/evidence/publication-review-g08.md'
-    'docs/learning/29-publication-security-review.md'
+    '.github/workflows/ci.yml'
+    'scripts/check_ci_results.py'
+    'tests/unit/test_ci_results.py'
+    'docs/evidence/github-actions-g02.md'
+    'docs/learning/30-github-actions-ci.md'
 )
-$selected = @((git ls-files) + $extra | Sort-Object -Unique)
+$selected = @((git ls-tree -r --name-only 1e38c4f) + $extra | Sort-Object -Unique)
+$changedPaths = Compare-Object $selected @(git ls-files)
 $unexpected = @(git ls-files --others --exclude-standard | Where-Object { $_ -notin $extra })
 $missing = @($selected | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
-if ($unexpected.Count -or $missing.Count -or $selected.Count -ne 130) {
+if ($changedPaths -or $unexpected.Count -or $missing.Count -or $selected.Count -ne 135) {
     throw 'Review the changed handoff selection before publishing.'
 }
 git diff --check
@@ -69,6 +81,6 @@ git diff --check
 
 For the content pass, scan each selected file and each unique blob returned by `git cat-file --batch-all-objects`. Read contents locally with `git cat-file --batch`. Resolve blob membership with `git ls-tree -r` for each commit from `git rev-list --all --reflog`. Match credential and identifier patterns above, inspect flagged contexts privately and record only the category and disposition. Check every relative Markdown target and heading against the selected files, including HTML references constructed by JavaScript. Repeat after edits.
 
-**Decision.** G08 accepted for the reviewed 130-file selection. No unresolved credential, real MAC/BSSID or private capture was identified in that scope. The scope check above verifies file membership and Git state. It does not repeat the content review.
+**Block 3C decision.** G08 accepted for the original 130-file selection. No unresolved credential, real MAC/BSSID or private capture was identified in that scope. The updated scope check above verifies file membership and Git state for Block 4B. It does not repeat the content review.
 
 **Limits.** Pattern matching with contextual review can miss unfamiliar encodings or secret formats. The review covers the local objects present at inspection time. It cannot establish what exists in other clones, remote-only refs, forks, prior downloads, external services or ignored private files. A new screenshot, export, generated report or changed source file requires review before inclusion.
