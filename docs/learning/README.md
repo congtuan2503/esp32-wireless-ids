@@ -31,5 +31,7 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [25](25-wids-flow.md) | [Interactive WIDS data flow](25-wids-flow.html) with synthetic Serial and Replay traces, burst decisions, alert privacy, and expected Wazuh mapping. |
 | [26](26-live-to-wazuh.md) | Continuous Live publication, private Wazuh verification, F07 acceptance and Windows shutdown limits. |
 | [27](27-distributed-wids-research.md) | Post-MVP Distributed WIDS research, competing solutions, integration options and pilot decision criteria. |
+| [28](28-soc-demo-walkthrough.md) | Ten-minute SOC presenter script, Replay boundary, historical F07 correlation and triage decisions. [English runbook](../demos/soc-demo-walkthrough.md) |
+| [29](29-publication-security-review.md) | Publication review, Git history, local exclusions and distinguishing synthetic identifiers from lab data. [G08 evidence](../evidence/publication-review-g08.md) |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

@@ -4,6 +4,8 @@ ESP32-WIDS is a passive wireless intrusion detection system for authorized labs.
 
 **Try it offline.** Replay uses synthetic files and runs without an ESP32, a serial port or a Wazuh deployment. [Run the alert demo](#reproduce-the-burst-boundary) · [Review the evidence](#current-status) · [Find a component](#repository-layout)
 
+**Present the [10-minute SOC demo](docs/demos/soc-demo-walkthrough.md).** Compare 19 and 20 frames locally, then review a separate Wazuh event and decide whether to escalate. [Vietnamese presenter script](docs/learning/28-soc-demo-walkthrough.md)
+
 ## Python setup on Windows 11
 
 Run PowerShell from the repository root. Use a separate host environment from ESP-IDF. [pyproject.toml](pyproject.toml) declares Python 3.11–3.14. The Windows checks used Python 3.14.2. A new environment needs access to the Python packages during installation.
@@ -41,7 +43,7 @@ The 20th event reaches the threshold. Check `event_count = 20`, `threshold = 20`
 | Physical sensor and Live input | [December 23](docs/PROGRESS.md#live-to-wazuh-block-4-offline-verification) · 129 valid records over USB Serial on channel 11. The passive session contained no qualifying burst. |
 | Live and Replay detection | [Simulated serial parity](docs/PROGRESS.md#day-4-live-and-replay-parity) · Identical synthetic inputs produced matching decisions and filtered alerts with controlled clocks. |
 | Private Wazuh ingestion | [F07 accepted](docs/evidence/live-to-wazuh-f07.md) · The running Live collector automatically appended one redacted synthetic burst alert. Manager and Dashboard matched rule `110100`, level `7`, before shutdown. |
-| Offline tests and delivery | 436 passed, one [known Windows pipeline failure](docs/evidence/live-to-wazuh-f07.md#windows-shutdown). [Acceptance](docs/ACCEPTANCE_CHECKLIST.md) stands at 46/50. CI, benchmarking, publication review and final reporting remain open. |
+| Offline tests and delivery | 436 passed, one [known Windows pipeline failure](docs/evidence/live-to-wazuh-f07.md#windows-shutdown). [Acceptance](docs/ACCEPTANCE_CHECKLIST.md) stands at 47/50 after the [local publication review](docs/evidence/publication-review-g08.md). CI, benchmarking and final reporting remain open. |
 
 ## Architecture
 

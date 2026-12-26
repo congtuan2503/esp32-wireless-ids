@@ -1,11 +1,17 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 23, 2026**, Asia/Saigon.
+Last updated: **December 26, 2026**, Asia/Saigon.
 
 ## Current status
 
-**Live-to-Wazuh Block 6 complete.** [F07 accepted](evidence/live-to-wazuh-f07.md). The [checklist](ACCEPTANCE_CHECKLIST.md) now has 46 of 50 accepted items. G02, G05, G08 and G09 remain open. PowerShell pipeline interruption remains a documented limitation.
+**Day 7 Block 4A complete.** [Assessment and reproduction](#december-26-day-7-block-4a) found no blocker for the scripted Replay demo. The Windows pipeline interruption remains a medium operational limitation. Recommend offline CI for Block 4B. Acceptance stays at 47/50.
+
+**Day 7 Block 3C complete.** [G08 accepted](evidence/publication-review-g08.md) for the 130-file handoff selection. The [checklist](ACCEPTANCE_CHECKLIST.md) now has 47 of 50 items accepted. G02, G05 and G09 remain open. No release was published.
+
+**Day 7 Block 3B complete.** The [SOC runbook](demos/soc-demo-walkthrough.md) and [Vietnamese presenter script](learning/28-soc-demo-walkthrough.md) cover Offline and Hybrid modes. [Offline verification](#december-26-day-7-block-3b) passed. The optional historical Dashboard lookup was not repeated.
+
+**Live-to-Wazuh Block 6 complete.** [F07 accepted](evidence/live-to-wazuh-f07.md). PowerShell pipeline interruption remains a documented limitation.
 
 **Live-to-Wazuh Block 4 verified locally.** [Offline and hardware evidence](#live-to-wazuh-block-4-offline-verification) covers five integration cases and a separate passive run with 129 valid records.
 
@@ -45,9 +51,100 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Next proposed task is Day 7 Block 3B, the SOC demo script.** Prepare the Replay and [SOC triage](playbooks/wids-mgmt-burst-triage.md) walkthrough. Distinguish physical reception, manually published Replay alerts and the automatic F07 path. G02 still requires separate remote CI evidence.
+**Next proposed task is Day 7 Block 4B, offline CI for G02.** Budget 60 minutes for the workflow and verification, followed by 15 minutes for Block 4C. Recheck the handoff selection after changes. G02 requires a successful remote run tied to a commit. No workflow was created in Block 4A.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### December 26 Day 7 Block 4A
+
+**Decision — proceed to CI planning.** Both [demo modes](demos/soc-demo-walkthrough.md) run Replay to completion. Hybrid adds an optional historical lookup with an Offline fallback. Neither requires interrupting a running Live verifier through PowerShell. The reproducible pipeline issue is **medium** because automation can receive a failure status and lose the summary after an intact write. Reassess if the demo requires that shutdown path, the interpreter fails, or the log changes unexpectedly. Use a bounded timeout when a final status is required. Inspect the log before retrying an uncertain write.
+
+Local working tree based on `29fe03c`, Windows build 26300, PowerShell 7.6.9, Git 2.52.0, project virtual environment. Only this record and the [Vietnamese assessment](learning/24-day-7-workload-breakdown.md#block-4a) changed in this block. Test logs and reports remain under ignored `.tmp/`.
+
+| Check | Status | Observation |
+| --- | --- | --- |
+| Environment | PASS | Python 3.14.2, pytest 9.1.1, jsonschema 4.26.0, referencing 0.37.0 and PySerial 3.5. `pip check` found no conflicts. |
+| First full run, sandbox | FAIL | 435 passed, 1 failed, 1 xfailed in 15.04 s. Windows denied `os.link` with error 5 during [alias test](../tests/unit/test_live_config.py) setup before the rejection assertion. |
+| Full retry on the same Windows host outside the sandbox | PASS with known XFAIL | Fresh temp directory, unchanged tests. 437 collected, 436 passed, 1 xfailed in 12.33 s, exit 0. No unexpected failures, ordinary skips or XPASS. The alias test passed. |
+| Direct Ctrl+C during the hold | PASS | 3/3 additional isolated console runs returned 0 with interpreter exit 0 and the final summary. |
+| PowerShell pipeline Ctrl+C during the hold | XFAIL | 3/3 additional runs reproduced the known signature. Interpreter 0, launcher `0xFFFFFFFF`, shell 1, no final summary. This does not establish the root cause of the earlier lab terminal status. |
+| File integrity | PASS | Independently checked all ten console logs from the two suites and three additional pairs. Each retained the original prefix and exactly one LF-terminated, schema-valid alert with count 20 and null BSSID. No traceback. |
+| Timeout, restart and publication faults | PASS | [Shutdown tests](../tests/integration/test_windows_shutdown.py) verified positive → benign → positive across restarts. An interrupt injected at writer entry returned 1 and kept the prefix. Separate [writer tests](../tests/unit/test_live_writer.py) cover short writes and write or flush errors without automatic retry. |
+| Offline demo and fallback | PASS | Ran the three [runbook blocks](demos/soc-demo-walkthrough.md#before-the-clock-starts) in order. Benign 19 → 0, positive 20 → 1, both exit 0. Empty and 312-byte snapshots, no raw telemetry. The positive record matched the validated F07 example except for its new UTC, with null BSSID and no MAC fields. The runbook and [presenter script](learning/28-soc-demo-walkthrough.md) agree with [F07](evidence/live-to-wazuh-f07.md#evidence-chain) on ID, Agent, rule and timestamps. |
+| G08 and documentation | PASS | Compared the 130 selected paths and content fingerprints before and after editing. Only the two planned documents changed. Rechecked credential and identifier patterns, exclusions, 894 local references including 405 anchors, and whitespace. The new six-node diagram rendered offline in Edge using Mermaid 11.17.2. |
+| Hybrid lookup, new hardware or SIEM run, clean install, Linux, hosted CI and benchmarks | NOT RUN | Existing Windows environment and synthetic offline inputs only. Historical evidence does not verify current Dashboard availability. G02, G05 and G09 remain open. |
+
+**Local evidence.** Under `.tmp/4a-23c33dd7-a0c4-4de3-9e58-64aa445d49ee/`, `full.xml` records the sandbox attempt, `host.xml` the retry, and `pair-1.xml` through `pair-3.xml` the repeated pairs. Matching subdirectories contain temporary logs. Replay used `.tmp/soc-demo-f55996ec-5d26-4af7-a86e-41d513c36833/`. These files are excluded from handoff.
+
+**CI readiness.** Start with Windows, Python 3.14 in a virtual environment, PowerShell 7 and the [declared dependencies](../pyproject.toml) using `.[dev,live]`. The test suite uses fixtures and simulated Serial with no project credentials or live SIEM. Require hard-link support in the test directory and isolated console creation. Keep the existing narrow XFAIL visible. An Ubuntu job could supplement Windows coverage, but both console cases explicitly skip off Windows. A missing PowerShell 7 also skips the pipeline case. Check the test report for these outcomes before claiming coverage.
+
+To reproduce on Windows 11, open PowerShell 7 at the repository root with the existing project environment. Use a new directory for every run. The dedicated pairs are additional to the full suite.
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$root = ".tmp/4a-$(New-Guid)"
+New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+& $python -B -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependency check failed.' }
+& $python -B -m pytest -q -ra -p no:cacheprovider --basetemp "$root/full" --junitxml "$root/full.xml" --tb=short
+if ($LASTEXITCODE -ne 0) { throw 'Review the regression failures before continuing.' }
+foreach ($i in 1..3) {
+    & $python -B -m pytest tests/integration/test_windows_shutdown.py::test_console_ctrl_c -s -q -ra -p no:cacheprovider --basetemp "$root/pair-$i" --junitxml "$root/pair-$i.xml" --tb=short
+    if ($LASTEXITCODE -ne 0) { throw "Inspect console pair $i." }
+}
+```
+
+### December 26 Day 7 Block 3C
+
+Accepted G08 for the local selection based on `29fe03c`. Added the [publication review and PowerShell commands](evidence/publication-review-g08.md) and [Vietnamese learning note](learning/29-publication-security-review.md). Updated the root README, both documentation indexes, checklist and this record. Two local exclusions were appended to `.git/info/exclude`. Shared ignore rules and the original eight local files were preserved.
+
+| Check | Result | Scope and evidence |
+| --- | --- | --- |
+| Selection and Git state | PASS | 126 tracked paths plus the two Block 3B documents and two Block 3C documents. No staged changes or tracked paths matching the active ignore rules. Verified 21 shared exclusions, eight local files and six inclusion controls. |
+| Content and local history | PASS | Python 3.14.2 and Git 2.52.0. Reviewed the selected text files, all 22 local commits including four additional reflog commits, and all 435 local blobs. A personal path in a detached Graphify tree was outside all reviewed commits and the selection. See the [scope and privacy limits](evidence/publication-review-g08.md#evidence). |
+| Documentation | PASS | Verified local Markdown links and anchors, HTML source targets, fences, whitespace, PowerShell inventory commands, F07 status and checklist count. No missing handoff target. |
+| Publishing, lab and regression suite | NOT RUN | Documentation and local Git review only. No remote query, push, history rewrite, credentials change, firmware, SIEM or runtime change. G08 applies only to the reviewed candidate. |
+
+### December 26 Day 7 Block 3B
+
+Added the [seven-stage runbook](demos/soc-demo-walkthrough.md) and [presenter script](learning/28-soc-demo-walkthrough.md). Updated the repository, documentation and learning indexes plus this log. Reused the local HTML model, SOC playbooks and existing lab evidence. DEMO-001 is illustrative. The ten-minute timing is a presentation plan.
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Offline Replay | PASS | Ran all three PowerShell blocks in order from the repository root on PowerShell 7.6.9 and Python 3.14.2. Each CLI exited 0. Benign accepted 19 records with an empty snapshot. Positive accepted 20 with one 312-byte line. No raw telemetry file appeared. Ignored output directory `.tmp/soc-demo-ad53f234-d832-4fe2-8506-615114a600ef/`. |
+| Alert contract and privacy | PASS | The bundled security-alert v1 validator accepted the positive JSON and the documented sample. Both had null BSSID, no source or destination MAC fields, and matching fields except host UTC. |
+| Targeted regression | PASS | 110 tests passed in 2.99 seconds across Replay, detection and alerts. Reproduction command below. |
+| Evidence and triage | PASS | Compared the walkthrough with [F07](evidence/live-to-wazuh-f07.md#evidence-chain), [manual publication](#december-11-block-3-live-wazuh-verification), [physical reception](#live-to-wazuh-block-4-offline-verification) and the [triage playbook](playbooks/wids-mgmt-burst-triage.md). The new snapshots stayed local. |
+| Diagrams | PASS | The first headless browser launch failed inside the sandbox. The offline retry rendered both diagrams in Edge with cached Mermaid 11.17.2, with 8 and 9 nodes respectively. |
+| Documentation | PASS | Checked 159 local references in the two demo documents, three indexes and the current progress sections through Block 3B. Verified Markdown fences, seven matching time slots, four interview questions, selected F07 fields, whitespace and `git diff --check`. A limited pattern scan of the two new files found no MAC, IPv4, private-key header or Windows user path. Publication review remains separate. |
+| Hybrid lookup, new hardware and SIEM runs | NOT RUN | The approved scope uses historical evidence and documents optional private lookup. No lab connection or publication. |
+| Full suite, remote CI and benchmarking | NOT RUN | Documentation-only change with targeted local coverage. G02, G05, G08 and G09 remain open. |
+
+To repeat the offline demo, follow the [PowerShell preparation and stages 2–3](demos/soc-demo-walkthrough.md#before-the-clock-starts) in one shell. From the same repository root, run the targeted tests with the project environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest tests/unit/test_replay.py tests/unit/test_detection.py tests/unit/test_alerts.py -q -p no:cacheprovider --basetemp ".tmp/pytest-3b-$(New-Guid)"
+```
+
+### December 26 prototype walkthrough before Block 3B
+
+Updated this log and the [Day 7 design explanation](learning/24-day-7-workload-breakdown.md#prototype-trước-block-3b). Reviewed the shared detector, alert writers, Wazuh mapping and the rationale for Blocks 3B–4C. The SOC script remains pending. Acceptance stays at 46/50.
+
+**PASS** — From the repository root, Python 3.14.2 (`& .\.venv\Scripts\python.exe -B -` with an inline check) used `iter_replay`, a fresh `ManagementFrameBurstDetector` per case and the example TOML. The 19/20 fixtures yielded 0/1 decisions. The positive decision fired at 2,000 ms and serialized with null BSSID. Splitting subtypes 10/10 or moving the final event to 10,100 ms yielded no decision. Adding a 21st event at 2,100 ms left one decision. Inputs stayed in memory after reading the fixtures.
+
+**NOT RUN** — CLI publication, full pytest, hardware, private SIEM, remote CI and benchmarks were outside this explanation. Next proposed task remains Block 3B.
+
+### December 26 Day 7 workload review
+
+Planning only. Updated this log and the [Day 7 learning note](learning/24-day-7-workload-breakdown.md). The latest accepted milestone remains [F07](evidence/live-to-wazuh-f07.md). The distributed WIDS pilot stays outside MVP handoff.
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Repository and GitHub inventory | PASS | Local HEAD matched [GitHub main](https://github.com/congtuan2503/esp32-wireless-ids/commit/29fe03c7a8510719739b2017ee78b9effd959577). GitHub returned no open issues or PRs and no push or pull_request runs for this SHA. Only a README is tracked in `.github/workflows/`. G02 needs a successful remote run. |
+| Acceptance and scope | PASS | Counted 46 checked and 4 open [items](ACCEPTANCE_CHECKLIST.md). G02, G05, G08 and G09 remain open. The pre-existing eight untracked files belong to local tooling note 13 and the standalone beacon smoke project. Inventory alone cannot close G08. |
+| Fixture inventory | PASS | Counted 19 benign and 20 positive JSONL lines. The [sample detector](../configs/detection.example.toml) uses a threshold of 20 in 10,000 ms. Alert results come from the [previous demo](#december-13-day-7-block-1-offline-replay-demo). |
+| Planning documents | PASS | Checked 17 local references in added lines, Markdown fences, interview questions and eight consecutive time blocks totaling 125 minutes with Python 3.14.2. `git diff --check` passed. The Day 7 note includes PowerShell commands for the repository review. |
+| New pytest, Replay, hardware, SIEM, CI and benchmark runs | NOT RUN | Scope was workload planning. Agree on the G05 workload, metrics and targets before measuring. Reconcile all 50 items for G09 at handoff. |
 
 ### December 23 post-MVP research
 

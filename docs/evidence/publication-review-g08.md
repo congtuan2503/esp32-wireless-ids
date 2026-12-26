@@ -1,0 +1,74 @@
+# G08 · Publication review
+
+December 26, 2026 · Asia/Saigon · Day 7 Block 3C
+
+The **local handoff candidate** is based on `29fe03c7a8510719739b2017ee78b9effd959577`. The review covers the file contents on disk, including changes since that commit. The candidate has no release commit or remote publication. Repeat the checks if the selection or bytes change.
+
+## File selection
+
+Use all 126 paths returned by `git ls-files` at the baseline, taking their current working copies, plus these four paths. The resulting **130 files** include both demo documents, this report and the learning note. They are all UTF-8 text. The index had no staged changes.
+
+| Additional path | Reason |
+| --- | --- |
+| [SOC runbook](../demos/soc-demo-walkthrough.md) | Offline Replay and optional historical lookup |
+| [Presenter script](../learning/28-soc-demo-walkthrough.md) | Vietnamese demo |
+| [Publication review](publication-review-g08.md) | G08 evidence |
+| [Learning note](../learning/29-publication-security-review.md) | Review method and interview practice |
+
+The initial ten untracked files comprised the first two documents and eight local tools or notes. Two root-relative rules in `.git/info/exclude` now cover `/docs/learning/13-graphify-codex-setup.md` and `/firmware/tools/beacon_rx_smoke/`. All eight original files remain on disk. These rules apply only to this checkout. The shared [.gitignore](../../.gitignore) needed no change.
+
+Build output, caches, Graphify output, lab configuration, raw captures, temporary logs, Dashboard exports and Git metadata are outside the selection. Paths to ignored evidence in historical notes describe past runs. Those files are private and are not handoff dependencies. Share only the reviewed selection. A copy of the full working directory would also include private local material.
+
+## Evidence
+
+| Check | Result and basis |
+| --- | --- |
+| Inventory and ignore rules | PASS. No tracked file matched active exclusions. Checked 21 shared ignore examples, all eight local exclusions and six inclusion controls. The controls covered `.env.example`, the Live template, both Block 3B documents, the HTML model and the positive fixture. |
+| Local history | PASS for the stated scope. The checkout was not shallow. The seven refs reached 18 distinct commits. Reflogs added four. Enumerated all 22 local commits and 127 distinct historical file paths. The only historical path outside the candidate was the former `.github/README.md`. |
+| Object contents | PASS with a local privacy finding below. Reviewed commit contents and all 435 Git blobs, including 220 distinct blobs attached to the 22 commits and 215 outside them. No binary blob required separate media inspection. |
+| Credential patterns | PASS. No confirmed credential in the selection or scanned history. Reviewed private-key headers, provider token formats, authorization headers, credential assignments, URL credentials, command options and long token-like strings. Hits included parser parameters, test sentinels, PASS labels, configuration placeholders, public URLs, hashes and a Git signature. No value was tested against a service. |
+| Network and device identifiers | PASS. The same nine distinct six-octet MAC spellings appeared in the handoff and local object scan. Checked synthetic examples, broadcast, zero and multicast rejection cases, uppercase and alternate separators. Also checked compact and truncated examples and C byte arrays. IPv4 literals were loopback or documentation examples. |
+| Files and rendered content | PASS. No selected capture, screenshot, private key file, raw log, archive or original Dashboard export. Reviewed the [HTML model](../learning/25-wids-flow.html) for embedded traces, assets and source links. Its model data is synthetic. |
+| Evidence minimization | PASS. The [F07 record](live-to-wazuh-f07.md) preserves the Agent and alert IDs, timestamps, synthetic sensor, rule and counts needed for correlation. The [runbook](../demos/soc-demo-walkthrough.md) separates that record from new local alerts. The raw Dashboard export stays private. |
+| Handoff dependencies | PASS. Resolved local Markdown links and heading anchors against the selection, the HTML link to the walkthrough and seven JavaScript source targets. The four added documents and all linked demo assets were present. |
+| Remote systems, external links and lab | NOT RUN. No remote history fetch, GitHub publication, private Dashboard lookup, RF observation or new lab alert was needed. |
+
+**Provenance.** The [fixture policy](../../tests/fixtures/README.md), [contract tests](../../tests/contracts/test_schemas.py) and [native sensor tests](../../tests/firmware/test_sensor_core.c) explain the address values. The [HTML walkthrough](../learning/25-wids-flow.md) identifies the source data. A locally administered prefix alone cannot establish that a sample is synthetic.
+
+**Local finding.** A Graphify artifact in an unattached local tree contained a user-specific filesystem path. It was absent from every reviewed commit and the handoff files. The artifact was left intact. Git commit identities and attribution trailers also contain ordinary author contact metadata. Anyone distributing Git history should account for this metadata. No private path, email value or raw scan output is reproduced here.
+
+## Repeat the review
+
+Run from the repository root in Windows 11 PowerShell. The review used Git 2.52.0 and Python 3.14.2. These read-only commands verify scope, list unexpected paths, check ignore behavior and count local objects. A changed baseline requires a fresh decision.
+
+```powershell
+git rev-parse HEAD
+git status --short --untracked-files=all
+git diff --cached --name-only
+git rev-parse --is-shallow-repository
+git rev-list --all --count
+git rev-list --all --reflog --count
+git cat-file --batch-all-objects --batch-check="%(objecttype)" | Group-Object
+git ls-files -ci --exclude-standard
+git check-ignore -v --no-index -- configs/demo.local.toml .tmp/demo.jsonl trace.pcapng docs/learning/13-graphify-codex-setup.md firmware/tools/beacon_rx_smoke/main/main.c
+
+$extra = @(
+    'docs/demos/soc-demo-walkthrough.md'
+    'docs/learning/28-soc-demo-walkthrough.md'
+    'docs/evidence/publication-review-g08.md'
+    'docs/learning/29-publication-security-review.md'
+)
+$selected = @((git ls-files) + $extra | Sort-Object -Unique)
+$unexpected = @(git ls-files --others --exclude-standard | Where-Object { $_ -notin $extra })
+$missing = @($selected | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+if ($unexpected.Count -or $missing.Count -or $selected.Count -ne 130) {
+    throw 'Review the changed handoff selection before publishing.'
+}
+git diff --check
+```
+
+For the content pass, scan each selected file and each unique blob returned by `git cat-file --batch-all-objects`. Read contents locally with `git cat-file --batch`. Resolve blob membership with `git ls-tree -r` for each commit from `git rev-list --all --reflog`. Match credential and identifier patterns above, inspect flagged contexts privately and record only the category and disposition. Check every relative Markdown target and heading against the selected files, including HTML references constructed by JavaScript. Repeat after edits.
+
+**Decision.** G08 accepted for the reviewed 130-file selection. No unresolved credential, real MAC/BSSID or private capture was identified in that scope. The scope check above verifies file membership and Git state. It does not repeat the content review.
+
+**Limits.** Pattern matching with contextual review can miss unfamiliar encodings or secret formats. The review covers the local objects present at inspection time. It cannot establish what exists in other clones, remote-only refs, forks, prior downloads, external services or ignored private files. A new screenshot, export, generated report or changed source file requires review before inclusion.
