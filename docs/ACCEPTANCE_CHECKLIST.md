@@ -1,6 +1,6 @@
 # ESP32-WIDS — Overall Acceptance Checklist
 
-Last reviewed on **December 23, 2026**, Asia/Saigon. [Blocks 2A and 2B](PROGRESS.md#december-23-day-7-blocks-2a-and-2b) accepted six items. [Block 3A](PROGRESS.md#december-23-day-7-block-3a) verified G06. The [approved Live-to-Wazuh milestone](PROGRESS.md#december-23-live-to-wazuh-milestone) added F07 before handoff. [Block 6](evidence/live-to-wazuh-f07.md) accepted F07. **46 of 50** are accepted in the local working tree. G02, G05, G08 and G09 remain open.
+Last reviewed on **December 26, 2026**, Asia/Saigon. [Blocks 2A and 2B](PROGRESS.md#december-23-day-7-blocks-2a-and-2b) accepted six items. [Block 3A](PROGRESS.md#december-23-day-7-block-3a) verified G06. The [approved Live-to-Wazuh milestone](PROGRESS.md#december-23-live-to-wazuh-milestone) added F07 before handoff. [Block 6](evidence/live-to-wazuh-f07.md) accepted F07. [Block 3C](evidence/publication-review-g08.md) accepted G08 for the selected files. **47 of 50** are accepted in the local working tree. G02, G05 and G09 remain open.
 
 Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked items are not yet accepted; they may be pending, unimplemented, or untested. Record a check result and an evidence reference in the progress log before checking an item. Report hardware, replay, and SIEM results separately.
 
@@ -72,9 +72,9 @@ Checked items have supporting evidence in [PROGRESS.md](PROGRESS.md). Unchecked 
 - [ ] G05 — Performance targets are agreed before benchmarking; reported results include workloads, environment, measurement method, and limits.
 - [x] G06 — English README and architecture/operations documents enable setup, configuration, replay, troubleshooting, and demonstration. [Fresh Windows environment, Replay checks and operations review](PROGRESS.md#december-23-day-7-block-3a)
 - [x] G07 — Vietnamese learning notes include concepts, design reasoning, flow, example, and at least three interview questions per task. [Local review of 26 notes, including three untracked notes](PROGRESS.md#block-2b-delivery-evidence)
-- [ ] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts.
+- [x] G08 — Repository publishing checks exclude credentials, sensitive captures, and real MAC/BSSID from logs, screenshots, and artifacts. [130-file selection, local history and review limits](evidence/publication-review-g08.md)
 - [ ] G09 — Final progress report reconciles all acceptance items and states any remaining gaps without unsupported completion claims.
 
-Day 6 accepted F01–F06, including [synthetic Replay ingestion in Wazuh](PROGRESS.md#december-11-block-3-live-wazuh-verification) and [private Dashboard access](PROGRESS.md#december-11-f05-private-dashboard-access). The [Day 7 delivery review](PROGRESS.md#block-2b-delivery-evidence) records the original gaps. Automatic Live publication, CI, performance targets and measurements, publishing review and final reporting remain open.
+Day 6 accepted F01–F06, including [synthetic Replay ingestion in Wazuh](PROGRESS.md#december-11-block-3-live-wazuh-verification) and [private Dashboard access](PROGRESS.md#december-11-f05-private-dashboard-access). The [Day 7 delivery review](PROGRESS.md#block-2b-delivery-evidence) records the original gaps. Automatic Live publication and the selected handoff review have since passed. Remote CI, agreed performance targets and measurements, and final reporting remain open.
 
 The [earlier UART-only smoke test](PROGRESS.md#uart-only-smoke-test) used a synthetic record on the physical board. C05 records offline wire compatibility for the current C serializer. The [physical Live run](PROGRESS.md#december-5-physical-live-lab-run) records actual sensor reception and physical UART evidence for C07 and G04.
