@@ -11,6 +11,7 @@ Use this index to find the current design, planned work, and evidence from compl
 | Plan work and check milestone scope | [Four-week roadmap](ROADMAP.md) and [seven-day delivery plan](DELIVERY_PLAN_7_DAYS.md) |
 | See what ran and which checks passed | [Progress log](PROGRESS.md) |
 | Trace each MVP claim to its input, result and limits | [Evidence matrix](evidence/final-evidence-review.md) |
+| Review the agreed G05 workload, timing and targets | [Offline Python benchmark design](benchmarks/performance-design.md) · [Balanced profile](../configs/benchmark.example.toml) |
 | Check project-wide acceptance criteria | [Acceptance checklist](ACCEPTANCE_CHECKLIST.md) |
 | Review files selected for handoff | [G08 publication review and limits](evidence/publication-review-g08.md) |
 | Document SOC triage and recovery | [Playbooks](playbooks/README.md) |

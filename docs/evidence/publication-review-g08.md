@@ -2,9 +2,13 @@
 
 December 26, 2026 · Asia/Saigon · Day 7 Block 3C
 
+## Block 4C.2 design selection
+
+January 1, 2027 · The [137-file merged baseline](https://github.com/congtuan2503/esp32-wireless-ids/commit/7ad550ee900cda7f32f7c834784c406cc40cdf53) plus the [design](../benchmarks/performance-design.md), [example TOML](../../configs/benchmark.example.toml) and [Vietnamese note](../learning/32-performance-benchmark-design.md) give 140 paths. The profile references an existing synthetic fixture. It carries no captured identifiers, credentials, machine-specific destinations or results. The design adds no generated datasets or runtime dependencies. Keep any future local measurements and scratch data excluded.
+
 ## Block 4C.1 review
 
-January 1, 2027 · [Main baseline](https://github.com/congtuan2503/esp32-wireless-ids/commit/0f136552ba364e3a0c184a9c690e8375bf577f20) plus the [evidence matrix](final-evidence-review.md) and [learning note](../learning/31-final-evidence-review.md). The handoff now selects 137 paths. The 130 and 135 counts below describe earlier snapshots.
+January 1, 2027 · [Main baseline](https://github.com/congtuan2503/esp32-wireless-ids/commit/0f136552ba364e3a0c184a9c690e8375bf577f20) plus the [evidence matrix](final-evidence-review.md) and [learning note](../learning/31-final-evidence-review.md). Block 4C.1 selected 137 paths. The 130 and 135 counts below describe earlier snapshots.
 
 | Scope | Review result |
 | --- | --- |
@@ -76,14 +80,15 @@ git ls-files -ci --exclude-standard
 git check-ignore -v --no-index -- configs/demo.local.toml .tmp/demo.jsonl trace.pcapng docs/learning/13-graphify-codex-setup.md firmware/tools/beacon_rx_smoke/main/main.c
 
 $extra = @(
-    'docs/evidence/final-evidence-review.md'
-    'docs/learning/31-final-evidence-review.md'
+    'configs/benchmark.example.toml'
+    'docs/benchmarks/performance-design.md'
+    'docs/learning/32-performance-benchmark-design.md'
 )
-$selected = @((git ls-tree -r --name-only 0f136552ba364e3a0c184a9c690e8375bf577f20) + $extra | Sort-Object -Unique)
+$selected = @((git ls-tree -r --name-only 7ad550ee900cda7f32f7c834784c406cc40cdf53) + $extra | Sort-Object -Unique)
 $changedPaths = Compare-Object -CaseSensitive $selected @(git ls-files)
 $unexpected = @(git ls-files --others --exclude-standard | Where-Object { $_ -notin $extra })
 $missing = @($selected | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
-if ($changedPaths -or $unexpected.Count -or $missing.Count -or $selected.Count -ne 137) {
+if ($changedPaths -or $unexpected.Count -or $missing.Count -or $selected.Count -ne 140) {
     throw 'Review the changed handoff selection before publishing.'
 }
 git diff --check
@@ -91,6 +96,6 @@ git diff --check
 
 For the content pass, scan each selected file and each unique blob returned by `git cat-file --batch-all-objects`. Read contents locally with `git cat-file --batch`. Resolve blob membership with `git ls-tree -r` for each commit from `git rev-list --all --reflog`. Match credential and identifier patterns above, inspect flagged contexts privately and record only the category and disposition. Check every relative Markdown target and heading against the selected files, including HTML references constructed by JavaScript. Repeat after edits.
 
-**Block 3C decision.** G08 accepted for the original 130-file selection. No unresolved credential, real MAC/BSSID or private capture was identified in that scope. The updated scope check above verifies file membership and Git state for Block 4C.1. It does not repeat the content review.
+**Block 3C decision.** G08 accepted for the original 130-file selection. No unresolved credential, real MAC/BSSID or private capture was identified in that scope. The updated scope check above verifies file membership and Git state for Block 4C.2. It does not repeat the content review.
 
 **Limits.** Pattern matching with contextual review can miss unfamiliar encodings or secret formats. The review covers the local objects present at inspection time. It cannot establish what exists in other clones, remote-only refs, forks, prior downloads, external services or ignored private files. A new screenshot, export, generated report or changed source file requires review before inclusion.
