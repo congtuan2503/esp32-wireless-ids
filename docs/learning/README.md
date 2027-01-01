@@ -34,5 +34,6 @@ This directory contains Vietnamese explanations of project decisions, worked exa
 | [28](28-soc-demo-walkthrough.md) | Ten-minute SOC presenter script, Replay boundary, historical F07 correlation and triage decisions. [English runbook](../demos/soc-demo-walkthrough.md) |
 | [29](29-publication-security-review.md) | Publication review, Git history, local exclusions and distinguishing synthetic identifiers from lab data. [G08 evidence](../evidence/publication-review-g08.md) |
 | [30](30-github-actions-ci.md) | Windows CI, interpreting JUnit results and tracing the revision tested by GitHub Actions. |
+| [31](31-final-evidence-review.md) | Tracing evidence across physical reception, synthetic Replay and automatic Wazuh publication. |
 
 Add new notes alongside the task they explain. Keep primary technical documentation in English and link it where the learning note needs details.

@@ -22,4 +22,8 @@ The first Block 4B regression used Python 3.14.2 and pytest 9.1.1. All 27 [valid
 
 Windows Server 2025, PowerShell 7.6.11 and Python 3.14.11. Dependency checks passed. Pytest reported 463 passes and one XFAIL in 16.71 seconds. The [validator](../../scripts/check_ci_results.py) confirmed required Windows coverage across 464 cases with zero failures, errors or unexpected skips. Only `test_console_ctrl_c[pwsh-pipeline]` matched the known launcher interruption. Automation can lose the final summary even after a clean Python exit.
 
-**Scope of acceptance.** The job used synthetic data, read-only repository access and no project secrets. It uploaded no raw test artifacts. This evidence covers offline Python regression for the revision above. Check the latest PR run for later revisions. Firmware, live ingestion and performance targets require separate evidence.
+## Subsequent runs
+
+On January 1, 2027, the [updated PR run](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/53128340157) tested head `e962a0b` via temporary merge `8ac17b4`. PR #2 then merged. The [push run on main](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/53130930329) tested `0f136552ba364e3a0c184a9c690e8375bf577f20`. Both jobs passed with 463 passes, the known pipeline XFAIL and zero unexpected skips. See the [public log and artifact review](publication-review-g08.md#block-4c1-review).
+
+**Scope of acceptance.** The job used synthetic data, read-only repository access and no project secrets. It uploaded no raw test artifacts. This evidence covers offline Python regression for the revisions above. Check the latest PR run for later revisions. Firmware, live ingestion and performance targets require separate evidence.

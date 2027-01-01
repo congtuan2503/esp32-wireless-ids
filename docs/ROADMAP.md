@@ -7,7 +7,7 @@ The milestones and dependency table below preserve the original plan. For result
 
 ## Pre-handoff addition approved December 23, 2026
 
-[Live-to-Wazuh Continuous Integration](DELIVERY_PLAN_7_DAYS.md#live-to-wazuh-continuous-integration) completed between Day 7 Blocks 3A and 3B. [F07 accepted on December 23](evidence/live-to-wazuh-f07.md). A simulated Serial burst reached the private Manager and Dashboard through automatic Live publication. Physical reception was verified separately. The Windows pipeline exit limitation is documented. [Windows CI passed](evidence/github-actions-g02.md). As of January 1, 2027, [G05 and G09](ACCEPTANCE_CHECKLIST.md) remain open on the PR branch. The four-week dates below remain historical.
+[Live-to-Wazuh Continuous Integration](DELIVERY_PLAN_7_DAYS.md#live-to-wazuh-continuous-integration) completed between Day 7 Blocks 3A and 3B. [F07 accepted on December 23](evidence/live-to-wazuh-f07.md). A simulated Serial burst reached the private Manager and Dashboard through automatic Live publication. Physical reception was verified separately. The Windows pipeline exit limitation is documented. [Windows CI passed](evidence/github-actions-g02.md). As of January 1, 2027, [G05 and G09](ACCEPTANCE_CHECKLIST.md) remain open after [the main-branch evidence review](evidence/final-evidence-review.md). The four-week dates below remain historical.
 
 ## Target architecture
 
