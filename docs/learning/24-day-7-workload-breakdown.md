@@ -1,6 +1,165 @@
 # Day 7 — Demo lại và bàn giao MVP
 
+<a id="ke-hoach-2027-01-01"></a>
+## Kế hoạch 01/01/2027
+
+Giờ Việt Nam. [Bản rà soát](../PROGRESS.md#january-1-day-7-workload-review) ghi nhận `main` đạt 46/50 và [PR #2](https://github.com/congtuan2503/esp32-wireless-ids/pull/2) đạt 47/50 theo checklist. [GitHub Actions](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326) đã chạy thành công. Có thể dùng kết quả đó để xét G02. Mốc 48/50 phụ thuộc việc cập nhật bằng chứng và checklist trên nhánh PR.
+
+**Đề xuất 90 phút tập trung** tính từ khi bắt đầu, chưa gồm thời gian chờ duyệt hoặc chạy benchmark. Các bước G05 và G09 dưới đây là phần chuẩn bị cho bàn giao.
+
+| Phút | Ưu tiên | Công việc | Tiêu chí hoàn thành |
+| --- | --- | --- | --- |
+| 0–15 | P0 · 4B | Ghi head SHA, SHA GitHub checkout, link job và kết quả vào [hồ sơ G02](../evidence/github-actions-g02.md). Đối chiếu với [checklist](../ACCEPTANCE_CHECKLIST.md). | Có thể truy từ G02 đến đúng job, giải thích 463 PASS và 1 XFAIL. Đếm lại sau khi cập nhật. |
+| 15–25 | P0 · 4C | So sánh danh sách 135 file với [phạm vi G08](../evidence/publication-review-g08.md). Rà các thay đổi sau lần kiểm tra trước. | Liệt kê file thay đổi và kết quả rà dữ liệu nhạy cảm, đường dẫn, liên kết. |
+| 25–40 | P0 · 4C | Tách bằng chứng Replay, ESP32 thật, Live dùng Serial mô phỏng tới Wazuh và CI. | Mỗi kết luận có nguồn, ngày và giới hạn. Ghi cách tránh gián đoạn qua PowerShell pipeline khi cần summary. |
+| 40–60 | P1 · G05 | Soạn phương án đo Replay synthetic. Xác định cỡ dữ liệu, tỷ lệ burst, máy đo, điểm bắt đầu và kết thúc, số lần lặp và ngưỡng đề xuất. | Có bảng để duyệt throughput (record/s), latency p95 (ms) và số alert mong đợi. Chờ duyệt trước khi đo. |
+| 60–80 | P1 · G09 | Đối chiếu 41 mục A–F và 9 mục G với bằng chứng. | Có bản nháp đủ 50 dòng, nêu rõ mục còn thiếu và điều kiện để đóng. Nếu G05 chưa đo, ghi OPEN. |
+| 80–90 | P1 · 4C | Rà lại tài liệu vừa sửa, kiểm tra liên kết, số liệu và phạm vi G08. | Xác định bản sẵn sàng để review và các việc còn chờ. Nếu cập nhật PR, đối chiếu CI trên SHA mới. |
+
+**Vì sao phải phân biệt hai SHA?** GitHub thử ghép head `faa6591` của PR với base `29fe03c`, rồi chạy test trên bản ghép tạm `cbf71bf`. Job thành công cho biết bộ test chạy được trên bản đó. PR vẫn mở. Nếu head thay đổi, cần xem run tương ứng để kết luận về phiên bản mới.
+
+**Ví dụ cho G05.** Replay 19 frame cho 0 alert và 20 frame cho 1 alert giúp kiểm tra ranh giới phát hiện. Để đo tốc độ, cần giữ kết quả mong đợi khi tăng số bản ghi và quy định rõ có tính thời gian đọc file, ghi alert hay không. p95 là mốc mà khoảng 95% số lần xử lý hoàn thành trong thời gian đó hoặc nhanh hơn. Thời gian chạy cả bộ pytest bao gồm cả khởi tạo môi trường test và các ca dừng tiến trình.
+
+### Đối chiếu trên Windows 11
+
+Chạy PowerShell tại thư mục gốc repo với Git và GitHub CLI đã đăng nhập. Hai lệnh Git đầu xem trạng thái local. Các lệnh GitHub đọc PR và run đã kiểm tra.
+
+```powershell
+git status --short --branch
+git diff --stat main...HEAD
+gh pr view 2 --json state,baseRefOid,headRefOid,statusCheckRollup
+gh run view 51939515326 --json headSha,status,conclusion,url
+gh run view 51939515326 --log | Select-String 'HEAD is now at|passed, .*xfailed|Windows offline regression - PASS'
+Select-String -Path docs/ACCEPTANCE_CHECKLIST.md -Pattern '^- \[ \] [A-G][0-9]{2} '
+```
+
+### Câu hỏi phỏng vấn ngày 01/01
+
+1. Cần đối chiếu những SHA nào để biết CI đã thử phiên bản nào của PR?
+2. Vì sao 463 PASS và một XFAIL vẫn có thể đáp ứng G02 nhưng chưa đủ để đánh giá G05?
+3. Khi trình bày F07, phần nào dùng dữ liệu mô phỏng và phần nào đã được xác minh trong lab?
+
+## Mốc ban đầu ngày 12/12/2026
+
 Ngày 12/12/2026, Asia/Saigon. GitHub `main` và local `HEAD` khớp commit `ccaf080`. Day 6 đã có bằng chứng F01–F06. Bằng chứng Live ngày 05/12 ghi nhận một beacon từ ESP32 qua USB Serial. Bằng chứng Wazuh ngày 11/12 đi từ synthetic Replay qua Agent và Manager tới Dashboard riêng. Lần rà soát hôm nay chạy lại được 366 pytest trên Python 3.14.2. [Tiến độ và bằng chứng](../PROGRESS.md#december-12-day-7-workload-review)
+
+## Block 4A
+
+**26/12/2026 · Đề xuất làm CI offline ở Block 4B.** Chưa phát hiện lỗi chặn kịch bản demo đã duyệt. [Nhật ký, số liệu và lệnh PowerShell](../PROGRESS.md#december-26-day-7-block-4a) · [Kịch bản demo](../demos/soc-demo-walkthrough.md)
+
+### Vì sao có XFAIL mà vẫn có thể demo?
+
+**Regression test** kiểm tra hành vi đã hoạt động sau khi hệ thống thay đổi. Lượt đầu trong sandbox bị Windows từ chối tạo hard link. Test cần hai đường dẫn trỏ tới cùng một file để xác minh collector từ chối ghi đè cấu hình. Chạy lại toàn bộ suite ngoài sandbox trên cùng máy, giữ nguyên code và dùng thư mục tạm mới, cho kết quả 436 PASS và 1 XFAIL. Bỏ test này sẽ làm mất một kiểm tra bảo vệ dữ liệu.
+
+**Graceful shutdown** là dừng có kiểm soát, đóng tài nguyên và báo kết quả cho bên gọi. Khi dừng Live trong lúc chờ, cần xem riêng file alert, mã thoát của từng tiến trình và phần tổng kết trên console. Trong ba cặp kiểm tra bổ sung, cả sáu file đều giữ nguyên dòng cũ và có đúng một alert mới hợp lệ.
+
+| Cách dừng Live khi đang chờ | Kết quả 3 lượt | Ảnh hưởng |
+| --- | --- | --- |
+| Ctrl+C trực tiếp | 3/3 có summary, mã thoát 0 | Bên gọi nhận được kết quả cuối. |
+| Ctrl+C qua PowerShell pipeline | 3/3 thiếu summary. Python thoát 0, launcher trả `0xFFFFFFFF`, shell trả 1. | Automation có thể hiểu sai rằng chưa ghi được alert và gửi lại. |
+
+**XFAIL** là lỗi đã biết mà test nhận diện theo điều kiện cụ thể. [Test Windows](../../tests/integration/test_windows_shutdown.py) kiểm tra file, traceback và trạng thái interpreter trước khi phân loại lỗi của launcher và shell. Nếu file sai hoặc Python thoát lỗi, test sẽ FAIL. Mã thoát 0 của pytest vẫn có thể đi kèm XFAIL.
+
+```mermaid
+flowchart TD
+    A["Đọc kết quả regression và Replay"] --> B{"Có lỗi mới, sai alert hoặc lộ định danh?"}
+    B -->|Có| C["Xác minh và ưu tiên sửa lỗi chặn"]
+    B -->|Không| D{"Demo cần Ctrl+C qua pipeline?"}
+    D -->|Có| E["Kiểm tra cách dừng và yêu cầu summary"]
+    D -->|Không| F["Giữ giới hạn đã biết và đề xuất CI"]
+    E -->|Cần summary và không có cách thay thế| C
+    E -->|Timeout đáp ứng yêu cầu| F
+```
+
+**Ví dụ.** Shell trả 1 sau Ctrl+C nhưng alert đã nằm trong log. Nếu chạy lại ngay, cùng tình huống có thể bị ghi hai lần. Cần kiểm tra log trước khi thử lại. Khi cần summary, có thể để Live verifier kết thúc bằng timeout. Nếu ngắt lúc ghi, phải kiểm tra riêng vì không thể suy từ kết quả khi đang chờ.
+
+**Áp dụng cho demo.** Offline và Hybrid đều chạy Replay đến hết file. Hai fixture trả về 19 record với 0 alert và 20 record với 1 alert. Hybrid chỉ thêm bước xem lại sự kiện F07 có sẵn. Nếu không truy cập được Dashboard, dùng [bằng chứng đã lưu](../evidence/live-to-wazuh-f07.md). Lỗi pipeline được xếp mức Medium vì ảnh hưởng automation nhưng không nằm trong các bước bắt buộc của demo. Chưa truy cập lại Dashboard trong Block 4A.
+
+### Câu hỏi phỏng vấn cho Block 4A
+
+1. Nếu shell thoát 1, Python thoát 0 và log có thêm một alert, cần kiểm tra gì trước khi retry?
+2. Vì sao kiểm tra trên Ubuntu có thể xanh nhưng chưa đủ bằng chứng cho hai ca Ctrl+C của Windows?
+3. Làm sao phân biệt lỗi tạo hard link của môi trường với lỗi collector cho phép ghi đè cấu hình?
+4. Yêu cầu nào của buổi demo có thể khiến hạn chế PowerShell pipeline trở thành lỗi chặn?
+
+## Kế hoạch 26/12/2026
+
+Giờ Việt Nam. [Rà soát repo](../PROGRESS.md#december-26-day-7-workload-review) xác nhận local và GitHub `main` cùng ở `29fe03c`. Sau Block 3A và [F07](../evidence/live-to-wazuh-f07.md), [checklist](../ACCEPTANCE_CHECKLIST.md) đạt 46/50. Commit nghiên cứu multi-site giữ nguyên mục tiêu bàn giao. Các mốc dưới đây tính từ lúc bắt đầu, tổng cộng **125 phút** theo ngân sách Day 7 còn lại. Đây là kế hoạch.
+
+| Phút | Ưu tiên | Việc cần làm | Đầu ra cần kiểm tra |
+| --- | --- | --- | --- |
+| 0–5 | P0 · 3B | Chọn lệnh từ [demo Replay](../../collector/README.md#local-security-alert-demo) và hai fixture. | Kịch bản ghi rõ thư mục chạy, hai file kết quả riêng và cấu hình detection. |
+| 5–12 | P0 · 3B | Mô tả ngưỡng và kết quả dự kiến của từng fixture. | 19 record tạo 0 alert. 20 record tạo 1 alert hợp lệ với `evidence.bssid = null`. |
+| 12–20 | P0 · 3B | Dẫn người xem từ alert tới [SOC triage](../playbooks/wids-mgmt-burst-triage.md). | Phân biệt ba nguồn bằng chứng bên dưới. Đối chiếu ID, thời gian, sensor và rule, rồi giải thích quyết định xử lý. |
+| 20–28 | P0 · 3C | Lập danh sách file bàn giao và kiểm tra link nội bộ. | Các tài liệu và hình minh họa được dẫn đều có trong gói. Loại Graphify, ghi chú 13 và dự án beacon smoke. |
+| 28–35 | P0 · 3C | Rà diff, log, ảnh và các file được chọn cho G08. | Ghi phạm vi đã kiểm tra và mọi điểm còn vướng. Loại secrets, định danh thật, capture thô và bản xuất Dashboard gốc. Rà lại nếu gói thay đổi. |
+| 35–50 | P1 · 4 | Chọn một lỗi chặn bàn giao có thể tái lập. Nếu không có, chọn [CI offline](../../.github/workflows/README.md). | Có ca kiểm tra cụ thể cho lỗi hoặc phạm vi pytest chạy độc lập với ESP32, secrets và SIEM. |
+| 50–110 | P1 · 4 | Xử lý đúng nhánh đã chọn và kiểm tra lại. | Có kết quả trước/sau cho lỗi hoặc workflow pytest. Chỉ đóng G02 khi có GitHub Actions run thành công kèm SHA và URL. |
+| 110–125 | P1 · 4 | Cập nhật bằng chứng, giới hạn và trạng thái G02, G05, G08, G09. | Ghi rõ việc chưa chạy. G05 cần thống nhất workload, chỉ số và ngưỡng trước khi đo. G09 cần đối chiếu đủ 50 mục trong báo cáo cuối. |
+
+**Nếu chỉ có 35 phút**, ưu tiên kịch bản và rà gói demo. Nếu còn file chưa rà, giữ G08 mở và ghi rõ file cần kiểm tra tiếp. Giới hạn Ctrl+C qua PowerShell pipeline đã có [bằng chứng riêng](../evidence/live-to-wazuh-f07.md#windows-shutdown). Chỉ ưu tiên xử lý khi ảnh hưởng cách demo đã chọn.
+
+### Prototype trước Block 3B
+
+Prototype là phiên bản chạy được để kiểm chứng một giả thuyết. Ở đây, liệu metadata từ sensor có đủ để nhận ra một cụm frame bất thường và đưa cho SOC một cảnh báo giải thích được? MVP còn cần người khác chạy lại được, hiểu giới hạn và xử lý alert an toàn. Các block 3B–4C cùng phục vụ một prototype.
+
+**Ai ra quyết định?** [Live](../../collector/live.py) và [Replay](../../collector/replay.py) đưa dữ liệu qua bước kiểm tra schema rồi dùng cùng [detector Python](../../detection/burst.py). Detector đếm frame bằng `uptime_ms` của sensor, nên đọc file nhanh hay chậm vẫn giữ được khoảng cách thời gian giữa các frame. [Bộ tạo alert](../../collector/alerts.py) chỉ xuất các trường được chọn. [Rule Wazuh](../../wazuh/rules/esp32-wids_rules.xml) nhận diện JSON đã có kết luận của detector và gán level. Analyst đối chiếu với lịch kiểm thử, log AP và ảnh hưởng tới người dùng.
+
+**Vì sao chọn thuật toán này?** Với [cấu hình mẫu](../../configs/detection.example.toml), SOC có thể giải thích từng quyết định bằng nhóm, số đếm và thời gian. Cửa sổ trượt giữ các frame trong 10 giây gần nhất mỗi khi có event mới. Hàng đợi bỏ frame cũ nhất trước, bộ đếm cập nhật riêng theo sensor, BSSID và subtype. Cooldown hạn chế alert lặp trong cùng nhóm. Các giá trị 20, 10 giây và 30 giây dùng để kiểm thử, chưa được tối ưu cho môi trường thực tế.
+
+| Thay đổi một yếu tố trong dữ liệu tổng hợp | Kết quả kiểm tra trong bộ nhớ ngày 26/12 | Lý do |
+| --- | --- | --- |
+| Dừng ở frame 19 rồi so với fixture 20 | 0 và 1 quyết định | Frame thứ 20 ở `2.000 ms` đạt ngưỡng. BSSID trong alert là `null`. |
+| Chia 20 frame thành 10 deauthentication và 10 disassociation | 0 quyết định | Mỗi subtype có bộ đếm riêng. |
+| Dời frame cuối tới `10.100 ms` | 0 quyết định | Frame đầu ở `100 ms` vừa hết hạn tại biên trái, còn 19 frame. |
+| Thêm frame 21 ở `2.100 ms` vào fixture 20 ban đầu | Vẫn chỉ có 1 quyết định | Cùng nhóm đang trong cooldown. |
+
+Các biến thể được tạo trong bộ nhớ, giữ nguyên fixture trên đĩa. [Mô hình tương tác](25-wids-flow.html) minh họa từng bước bằng dữ liệu tổng hợp. Xem thêm [F07](../evidence/live-to-wazuh-f07.md) để hiểu đường tự động ghi alert của Live.
+
+| Block | Lý do chọn và thứ tự thực hiện |
+| --- | --- |
+| 3B · Kịch bản SOC | Xác định người xem phải giải thích được điều gì, từ lý do phát hiện đến quyết định triage. Đây là kịch bản thuyết trình dùng công cụ sẵn có. |
+| 3C · Rà bản bàn giao | Khi đã biết demo dùng file nào, có thể rà chính xác dữ liệu được chia sẻ. Dù alert đã ẩn BSSID, ảnh Dashboard vẫn có thể lộ hostname. |
+| 4A · Xác định lỗi chặn | Dùng kịch bản để quyết định mức độ ảnh hưởng. Lỗi Ctrl+C của PowerShell pipeline chỉ chặn phần trình diễn cần chính cách dừng đó và kết quả cuối. |
+| 4B · Sửa lỗi hoặc CI | Ưu tiên khôi phục bước demo bị hỏng. Khi luồng ổn định, GitHub Actions có thể kiểm tra hồi quy bằng pytest offline trên từng commit. |
+| 4C · Tổng kết | Gắn mỗi tuyên bố với bằng chứng đúng phạm vi. Một lần chạy CI có thể chứng minh test đạt trên runner. G05 còn cần mục tiêu và phép đo hiệu năng riêng. |
+
+**Câu hỏi phỏng vấn về thiết kế**
+
+1. Vì sao dùng `uptime_ms` để đếm frame và dùng UTC để truy vết alert giữa các hệ thống?
+2. Nếu bỏ phân nhóm theo subtype, ví dụ 10 + 10 sẽ thay đổi thế nào?
+3. Nếu detector đã tạo alert nhưng Dashboard không có bản ghi, cần kiểm tra lần lượt những điểm nào?
+
+### Phân biệt bằng chứng khi chuẩn bị demo
+
+Replay ghi **snapshot**, tức kết quả riêng của một lượt chạy. Live dùng **append** để thêm từng alert vào log mà Agent theo dõi. Phân biệt hai cách ghi giúp xác định bước nào đã được tự động hóa và SOC thực sự nhận được gì.
+
+| Bằng chứng đã có | Phạm vi kết luận |
+| --- | --- |
+| [ESP32 ngày 23/12](../PROGRESS.md#live-to-wazuh-block-4-offline-verification) | 129 record thật qua USB Serial, 0 alert. Phiên này chỉ kiểm chứng tiếp nhận thụ động. |
+| [Replay ngày 11/12](../PROGRESS.md#december-11-block-3-live-wazuh-verification) | Người vận hành đưa alert tổng hợp từ snapshot vào log. Agent chuyển tới Manager và Dashboard. |
+| [F07 ngày 23/12](../evidence/live-to-wazuh-f07.md) | Serial mô phỏng → Live collector → tự động append → Agent → Manager và Dashboard thật. Hai nơi khớp cùng alert khi Live còn chạy. |
+
+**Ví dụ.** Với cấu hình mẫu, record thứ 20 cùng nhóm trong 10 giây tạo `WIDS-MGMT-BURST`. Trong F07, Manager và Dashboard khớp rule `110100`, level `7`. SOC có thể đóng ca kiểm thử khi sensor và thời gian khớp phiên mô phỏng đã lên lịch. Với một burst chưa rõ nguồn gốc, cần đối chiếu thêm log AP và tác động tới client trước khi kết luận.
+
+### Kiểm tra lại mốc lập kế hoạch
+
+Từ thư mục gốc repo trong Windows 11 PowerShell, dùng các lệnh sau để xem trạng thái tại thời điểm chạy. Lệnh truy vấn remote cần quyền đọc GitHub.
+
+```powershell
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+git status --short --untracked-files=all
+git ls-files .github/workflows
+git grep -c -F -- '- [x]' docs/ACCEPTANCE_CHECKLIST.md
+git grep -F -- '- [ ]' docs/ACCEPTANCE_CHECKLIST.md
+```
+
+### Câu hỏi phỏng vấn ngày 26/12
+
+1. Vì sao file Replay có một alert hợp lệ vẫn chưa đủ để xác nhận Dashboard đã nhận alert đó?
+2. F07 và phiên ESP32 có 129 record kiểm chứng những phần nào của hệ thống?
+3. Khi pytest local đã đạt, cần thêm bằng chứng gì để đóng G02? Vì sao thời gian chạy pytest chưa đủ cho G05?
 
 ## Block 3A
 

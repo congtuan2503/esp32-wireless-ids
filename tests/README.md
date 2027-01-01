@@ -18,6 +18,25 @@ From the repository root on Windows, with the project virtual environment instal
 
 The [schema helper](../scripts/README.md) runs the focused contract file.
 
+## Windows CI reproduction
+
+Run in PowerShell 7 from the repository root after [Python setup](../README.md#python-setup-on-windows-11). Use Python 3.14 to match the job. The temporary directory must support hard links. The two console tests require Windows, and the pipeline case also needs `pwsh` on PATH.
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$root = ".tmp/ci-$(New-Guid)"
+New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+& $python -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependency check failed.' }
+& $python -B -m pytest -q -ra --tb=short --show-capture=no -p no:cacheprovider --basetemp "$root/tests" --junitxml "$root/results.xml"
+$testExit = $LASTEXITCODE
+& $python -B -m scripts.check_ci_results "$root/results.xml" --pytest-exit $testExit --summary "$root/summary.md"
+if ($LASTEXITCODE -ne 0 -or $testExit -ne 0) { throw 'Review the failing check.' }
+Get-Content -LiteralPath "$root/summary.md"
+```
+
+See the [workflow guide](../.github/workflows/README.md) for the acceptance policy. Inspect raw XML locally only. It may include hostnames or exception text.
+
 ## Live offline verification
 
 Run the five Block 4 cases from the repository root in PowerShell.

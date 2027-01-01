@@ -1,0 +1,55 @@
+name: ESP32-WIDS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Windows offline regression
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Prepare the project environment
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python = '.\.venv\Scripts\python.exe'
+          & $python -m pip install -e '.[dev,live]'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python --version
+          $PSVersionTable.PSVersion.ToString()
+
+      - name: Run pytest and check Windows coverage
+        run: |
+          $python = '.\.venv\Scripts\python.exe'
+          $root = ".tmp/ci-$(New-Guid)"
+          New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+          $xml = "$root/results.xml"
+          & $python -B -m pytest -q -ra --tb=short --show-capture=no -p no:cacheprovider --basetemp "$root/tests" --junitxml $xml
+          $testExit = $LASTEXITCODE
+          & $python -B -m scripts.check_ci_results $xml --pytest-exit $testExit --summary $env:GITHUB_STEP_SUMMARY
+          $reportExit = $LASTEXITCODE
+          if ($testExit -ne 0) { exit $testExit }
+          exit $reportExit
