@@ -5,6 +5,8 @@ Last updated: **January 1, 2027**, Asia/Saigon.
 
 ## Current status
 
+**Day 7 Block 4C.1 · [Evidence review](evidence/final-evidence-review.md).** Main at `0f13655` passed post-merge CI. Offline Replay reproduced the boundary. The [137-file review](evidence/publication-review-g08.md#block-4c1-review) found no outstanding publication blocker in scope. Acceptance remains 48/50.
+
 **Day 7 Block 4B · [G02 accepted](evidence/github-actions-g02.md).** The [checklist](ACCEPTANCE_CHECKLIST.md) now records 48/50 on the PR branch. G05 and G09 remain open. [Finalization checks](#january-1-day-7-block-4b-finalization).
 
 **Day 7 Block 4A complete.** [Assessment and reproduction](#december-26-day-7-block-4a) found no blocker for the scripted Replay demo. The Windows pipeline interruption remains a medium operational limitation. Recommend offline CI for Block 4B. Acceptance stays at 47/50.
@@ -53,9 +55,21 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Next proposed task — Block 4C.1 handoff review.** Check the latest PR run and review changes to the 135-file G08 selection. Keep physical reception, simulated Serial, Wazuh and CI evidence separate. Agree on G05 targets before measuring and account for every item in G09.
+**Next proposed task — Block 4C.2 benchmark design.** Agree on the G05 workload, measurement boundaries, metrics and numerical targets before measuring. G09 still requires a final report covering all 50 items.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### January 1 Day 7 Block 4C.1
+
+January 1, 2027, Asia/Saigon. Reviewed [11 evidence entries](evidence/final-evidence-review.md#evidence-matrix), added a [Vietnamese walkthrough](learning/31-final-evidence-review.md), updated the indexes, checklist, roadmap and G02/G08 records, and linked the main CI badge in the README. No runtime, policy or acceptance checkbox changes.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Baseline and CI | PASS | PR #2 merged. Git found no tree differences between `e962a0b` and `0f13655`. Reviewed [PR and main checks](evidence/github-actions-g02.md#subsequent-runs) separately. |
+| Local Windows suite | PASS with known XFAIL | Python 3.14.2. Dependency check and 27 validator cases passed. Full pytest reported 463 passes, one known PowerShell pipeline XFAIL in 14.97 s. JUnit policy passed. |
+| [Fresh Replay](evidence/final-evidence-review.md#offline-reproduction) | PASS | 19 → 0 and 20 → 1. Checked schema, rule, threshold, window, null BSSID, LF, no MAC literal or raw file. Separate temporary snapshots of 0 and 312 bytes. |
+| [Publication](evidence/publication-review-g08.md#block-4c1-review) | PASS within scope | Reviewed 137 paths, local objects and three public job logs and artifact lists. Checked local links, anchors and ignore probes. Rendered four diagrams from the README, SOC runbook and note 31 offline in Edge. |
+| New build, physical Live, Wazuh access, load tests and release | NOT RUN | Prior lab records retain their original dates and input types. No physical burst-to-Dashboard claim. |
 
 ### January 1 Day 7 Block 4B finalization
 

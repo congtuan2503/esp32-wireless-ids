@@ -1,5 +1,7 @@
 # ESP32-WIDS
 
+[![Windows offline CI on main](https://github.com/congtuan2503/esp32-wireless-ids/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/congtuan2503/esp32-wireless-ids/actions/workflows/ci.yml?query=branch%3Amain)
+
 ESP32-WIDS is a passive wireless intrusion detection system for authorized labs. It checks Wi-Fi management metadata for bursts of deauthentication or disassociation frames. A burst gives an analyst a reason to investigate. It cannot establish intent or prove a successful attack.
 
 **Try it offline.** Replay uses synthetic files and runs without an ESP32, a serial port or a Wazuh deployment. [Run the alert demo](#reproduce-the-burst-boundary) · [Review the evidence](#current-status) · [Find a component](#repository-layout)
@@ -37,6 +39,8 @@ Run the [PowerShell alert demo](collector/README.md#local-security-alert-demo) f
 The 20th event reaches the threshold. Check `event_count = 20`, `threshold = 20`, `window_ms = 10000` and `bssid = null` in the alert's `evidence`. The timestamp reflects host UTC at alert creation. Each completed run replaces its snapshot. Use separate paths to keep both results.
 
 ## Current status
+
+The [evidence matrix](docs/evidence/final-evidence-review.md) separates physical reception, synthetic detection, private Wazuh observations and hosted CI. The recorded sensor session contained no qualifying burst. The Dashboard demonstration used simulated Serial.
 
 | What was verified | Evidence and limits |
 | --- | --- |
