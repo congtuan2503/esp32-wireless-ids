@@ -1,5 +1,46 @@
 # Day 7 — Demo lại và bàn giao MVP
 
+<a id="ke-hoach-2027-01-01"></a>
+## Kế hoạch 01/01/2027
+
+Giờ Việt Nam. [Bản rà soát](../PROGRESS.md#january-1-day-7-workload-review) ghi nhận `main` đạt 46/50 và [PR #2](https://github.com/congtuan2503/esp32-wireless-ids/pull/2) đạt 47/50 theo checklist. [GitHub Actions](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326) đã chạy thành công. Có thể dùng kết quả đó để xét G02. Mốc 48/50 phụ thuộc việc cập nhật bằng chứng và checklist trên nhánh PR.
+
+**Đề xuất 90 phút tập trung** tính từ khi bắt đầu, chưa gồm thời gian chờ duyệt hoặc chạy benchmark. Các bước G05 và G09 dưới đây là phần chuẩn bị cho bàn giao.
+
+| Phút | Ưu tiên | Công việc | Tiêu chí hoàn thành |
+| --- | --- | --- | --- |
+| 0–15 | P0 · 4B | Ghi head SHA, SHA GitHub checkout, link job và kết quả vào [hồ sơ G02](../evidence/github-actions-g02.md). Đối chiếu với [checklist](../ACCEPTANCE_CHECKLIST.md). | Có thể truy từ G02 đến đúng job, giải thích 463 PASS và 1 XFAIL. Đếm lại sau khi cập nhật. |
+| 15–25 | P0 · 4C | So sánh danh sách 135 file với [phạm vi G08](../evidence/publication-review-g08.md). Rà các thay đổi sau lần kiểm tra trước. | Liệt kê file thay đổi và kết quả rà dữ liệu nhạy cảm, đường dẫn, liên kết. |
+| 25–40 | P0 · 4C | Tách bằng chứng Replay, ESP32 thật, Live dùng Serial mô phỏng tới Wazuh và CI. | Mỗi kết luận có nguồn, ngày và giới hạn. Ghi cách tránh gián đoạn qua PowerShell pipeline khi cần summary. |
+| 40–60 | P1 · G05 | Soạn phương án đo Replay synthetic. Xác định cỡ dữ liệu, tỷ lệ burst, máy đo, điểm bắt đầu và kết thúc, số lần lặp và ngưỡng đề xuất. | Có bảng để duyệt throughput (record/s), latency p95 (ms) và số alert mong đợi. Chờ duyệt trước khi đo. |
+| 60–80 | P1 · G09 | Đối chiếu 41 mục A–F và 9 mục G với bằng chứng. | Có bản nháp đủ 50 dòng, nêu rõ mục còn thiếu và điều kiện để đóng. Nếu G05 chưa đo, ghi OPEN. |
+| 80–90 | P1 · 4C | Rà lại tài liệu vừa sửa, kiểm tra liên kết, số liệu và phạm vi G08. | Xác định bản sẵn sàng để review và các việc còn chờ. Nếu cập nhật PR, đối chiếu CI trên SHA mới. |
+
+**Vì sao phải phân biệt hai SHA?** GitHub thử ghép head `faa6591` của PR với base `29fe03c`, rồi chạy test trên bản ghép tạm `cbf71bf`. Job thành công cho biết bộ test chạy được trên bản đó. PR vẫn mở. Nếu head thay đổi, cần xem run tương ứng để kết luận về phiên bản mới.
+
+**Ví dụ cho G05.** Replay 19 frame cho 0 alert và 20 frame cho 1 alert giúp kiểm tra ranh giới phát hiện. Để đo tốc độ, cần giữ kết quả mong đợi khi tăng số bản ghi và quy định rõ có tính thời gian đọc file, ghi alert hay không. p95 là mốc mà khoảng 95% số lần xử lý hoàn thành trong thời gian đó hoặc nhanh hơn. Thời gian chạy cả bộ pytest bao gồm cả khởi tạo môi trường test và các ca dừng tiến trình.
+
+### Đối chiếu trên Windows 11
+
+Chạy PowerShell tại thư mục gốc repo với Git và GitHub CLI đã đăng nhập. Hai lệnh Git đầu xem trạng thái local. Các lệnh GitHub đọc PR và run đã kiểm tra.
+
+```powershell
+git status --short --branch
+git diff --stat main...HEAD
+gh pr view 2 --json state,baseRefOid,headRefOid,statusCheckRollup
+gh run view 51939515326 --json headSha,status,conclusion,url
+gh run view 51939515326 --log | Select-String 'HEAD is now at|passed, .*xfailed|Windows offline regression - PASS'
+Select-String -Path docs/ACCEPTANCE_CHECKLIST.md -Pattern '^- \[ \] [A-G][0-9]{2} '
+```
+
+### Câu hỏi phỏng vấn ngày 01/01
+
+1. Cần đối chiếu những SHA nào để biết CI đã thử phiên bản nào của PR?
+2. Vì sao 463 PASS và một XFAIL vẫn có thể đáp ứng G02 nhưng chưa đủ để đánh giá G05?
+3. Khi trình bày F07, phần nào dùng dữ liệu mô phỏng và phần nào đã được xác minh trong lab?
+
+## Mốc ban đầu ngày 12/12/2026
+
 Ngày 12/12/2026, Asia/Saigon. GitHub `main` và local `HEAD` khớp commit `ccaf080`. Day 6 đã có bằng chứng F01–F06. Bằng chứng Live ngày 05/12 ghi nhận một beacon từ ESP32 qua USB Serial. Bằng chứng Wazuh ngày 11/12 đi từ synthetic Replay qua Agent và Manager tới Dashboard riêng. Lần rà soát hôm nay chạy lại được 366 pytest trên Python 3.14.2. [Tiến độ và bằng chứng](../PROGRESS.md#december-12-day-7-workload-review)
 
 ## Block 4A

@@ -1,11 +1,11 @@
 # ESP32-WIDS — Progress
 
 Project window: **October 26–November 22, 2026**.
-Last updated: **December 26, 2026**, Asia/Saigon.
+Last updated: **January 1, 2027**, Asia/Saigon.
 
 ## Current status
 
-**Day 7 Block 4B in progress.** [Windows CI](evidence/github-actions-g02.md) is ready for remote verification. G02 remains open pending a successful PR run.
+**Day 7 Block 4B review.** [Windows CI passed on PR #2](#january-1-day-7-workload-review). The PR checklist still records 47/50. The hosted result is ready to reconcile with the [G02 record](evidence/github-actions-g02.md). The PR is open.
 
 **Day 7 Block 4A complete.** [Assessment and reproduction](#december-26-day-7-block-4a) found no blocker for the scripted Replay demo. The Windows pipeline interruption remains a medium operational limitation. Recommend offline CI for Block 4B. Acceptance stays at 47/50.
 
@@ -53,9 +53,21 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Verify the Block 4B PR run.** Record the tested revision and workflow outcome before accepting G02. Block 4C is the subsequent handoff update.
+**Finish the Block 4B evidence update, then review the Block 4C handoff.** Check for changes since the [January 1 review](#january-1-day-7-workload-review). Reconcile G02 and the G08 selection, agree on G05 targets before measuring, and account for every item in G09.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### January 1 Day 7 workload review
+
+January 1, 2027, Asia/Saigon. Planning and read-only GitHub checks. [Today’s workload](learning/24-day-7-workload-breakdown.md#ke-hoach-2027-01-01) separates the PR evidence update from the handoff and the proposed performance work.
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Repository | PASS | At review time the clean local branch matched [PR #2](https://github.com/congtuan2503/esp32-wireless-ids/pull/2) at `faa65913223880698ea50b5f36aa5a318fbb69a2`. Four commits changed 19 files relative to GitHub main at `29fe03c`. One open PR, no open issues or review threads. |
+| Existing hosted run | PASS with known XFAIL | [Run 51939515326](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326) on December 26 checked out the temporary merge `cbf71bf802e3d7905dda829fa3f268757d4d2a0f`. The [Windows job](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326/job/160586616475) used Server 2025, Python 3.14.11 and PowerShell 7.6.11. The validator reported 464 cases, 463 passes, one known PowerShell pipeline XFAIL, zero failures, errors or unexpected skips. This covers the tested revision only. |
+| Checklist inventory | PASS | Main has 46/50 checked. The PR has 47/50 with G02, G05 and G09 open. The [G08 review](evidence/publication-review-g08.md) extends the original 130 files to 135 tracked paths. Recheck edited content before handoff. No acceptance items changed in this review. |
+| Planning documents | PASS | Verified nine added local links including anchors, Markdown fences, six consecutive blocks totaling 90 minutes, three interview questions, PowerShell example syntax and `git diff --check`. Only the progress log and Day 7 note changed locally. |
+| New regression, Replay, CI dispatch, hardware, SIEM or benchmark | NOT RUN | Reviewed existing results only. No merge or release. The G05 workload, metrics and targets still need agreement. |
 
 ### December 26 Day 7 Block 4B
 
