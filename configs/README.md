@@ -1,12 +1,15 @@
 # Configuration templates
 
-The Replay CLI reads `replay.input_path` and `replay.input_format`. A configured `replay.detection_config_path` also enables local alert output. The detector reads the `[management_frame_burst]` table from the selected TOML file. Tests syntax-check all TOML templates.
+The Replay CLI reads `replay.input_path` and `replay.input_format`. A configured `replay.detection_config_path` also enables local alert output. The detector reads the `[management_frame_burst]` table from the selected TOML file. Contract tests syntax-check the Live, Replay and detection templates.
 
 | Template | Settings |
 | --- | --- |
 | [Live](live.example.toml) | Serial and framing settings plus the [runner contract](#live-to-wazuh-configuration-contract) for the detector and watched log. |
 | [Replay](replay.example.toml) | Explicit input format, fixture path, optional rule file and alert snapshot path. |
 | [Detection](detection.example.toml) | Rule ID, subtype, window, threshold, grouping, cooldown, and severity. |
+| [Benchmark](benchmark.example.toml) | G05 design only. Five synthetic workloads, timing protocol and Balanced targets. No CLI consumes this template yet. |
+
+Use the [design checks](../docs/benchmarks/performance-design.md#design-checks-on-windows) for the benchmark template. Its rule expectations must match the detection template. Keep the approved baseline unchanged when exploring alternatives.
 
 Copy a template to `configs/<name>.local.toml` for local edits; local files are ignored by Git. Do not insert credentials into tracked files. In a source checkout, the shell working directory determines the relative `--config` path. Replay resolves relative input, detector and alert paths inside TOML from the repository root, even when the TOML lives elsewhere. [Replay path handling](../collector/replay.py)
 

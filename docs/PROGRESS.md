@@ -5,6 +5,8 @@ Last updated: **January 1, 2027**, Asia/Saigon.
 
 ## Current status
 
+**Day 7 Block 4C.2 · [Balanced benchmark design](benchmarks/performance-design.md) approved.** The [profile](../configs/benchmark.example.toml) defines W01–W05 and the G05 targets. [Design checks](#january-1-day-7-block-4c2) passed. No runner or measurements yet. Acceptance remains 48/50 with G05 and G09 open.
+
 **Day 7 Block 4C.1 · [Evidence review](evidence/final-evidence-review.md).** Main at `0f13655` passed post-merge CI. Offline Replay reproduced the boundary. The [137-file review](evidence/publication-review-g08.md#block-4c1-review) found no outstanding publication blocker in scope. Acceptance remains 48/50.
 
 **Day 7 Block 4B · [G02 accepted](evidence/github-actions-g02.md).** The [checklist](ACCEPTANCE_CHECKLIST.md) now records 48/50 on the PR branch. G05 and G09 remain open. [Finalization checks](#january-1-day-7-block-4b-finalization).
@@ -55,9 +57,21 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Next proposed task — Block 4C.2 benchmark design.** Agree on the G05 workload, measurement boundaries, metrics and numerical targets before measuring. G09 still requires a final report covering all 50 items.
+**Next proposed task — review the G05 runner implementation plan.** Use the [agreed protocol](benchmarks/performance-design.md) to specify the generator, independent expected results, instrumentation and small deterministic tests. Seek approval before implementation and measurement. G09 still requires a final report covering all 50 items.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### January 1 Day 7 Block 4C.2
+
+January 1, 2027, Asia/Saigon. Design only, based on [merged main at 7ad550e](https://github.com/congtuan2503/esp32-wireless-ids/commit/7ad550ee900cda7f32f7c834784c406cc40cdf53) with a [successful push check](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/53137253761). Added the [method and reproduction commands](benchmarks/performance-design.md#design-checks-on-windows), [TOML example](../configs/benchmark.example.toml) and [Vietnamese guide](learning/32-performance-benchmark-design.md). Updated the indexes, configuration guide, G08 selection and checklist. No changes to production, tests or workflows.
+
+The approved per-workload targets are median throughput ≥ 500 records/s, p95 ≤ 2 ms and p99 ≤ 5 ms each in at least four of five latency passes, peak traced allocation ≤ 128 MiB, and exact decisions and redacted output on every pass. They apply to offline Python Replay on a Windows 11 reference host.
+
+| Check | Status | Scope |
+| --- | --- | --- |
+| Configuration and schedule | PASS | Parsed TOML separately from the existing three-template tests. Matched the detection table, loaded BurstConfig and checked the fixture and planned field bounds against telemetry v1. Verified the five table rows, uptime ordering, threshold, expiry, suppression and aggregate arithmetic. A single traversal would cover 140,000 records and 1,700 expected alerts. |
+| Documentation and handoff | PASS | Rendered both Mermaid diagrams offline. Checked relative references, anchors, [140 selected paths](evidence/publication-review-g08.md#block-4c2-design-selection), exclusions, changed content and whitespace. |
+| Performance, physical sensor and private SIEM | NOT RUN | No benchmark dataset generation, timing, profiling, hardware or lab run. Regression CI cannot satisfy G05. |
 
 ### January 1 Day 7 Block 4C.1
 

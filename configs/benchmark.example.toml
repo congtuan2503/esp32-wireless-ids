@@ -1,0 +1,101 @@
+# G05 Balanced design v1. No CLI consumes this file yet.
+# Paths are relative to the repository root. Use only the synthetic template.
+# Method and validation rules: docs/benchmarks/performance-design.md
+[benchmark]
+design_version = 1
+profile = "balanced"
+input_format = "telemetry_jsonl"
+template_path = "tests/fixtures/telemetry/management-burst.positive.jsonl"
+detection_config_path = "configs/detection.example.toml"
+seed = 42
+first_uptime_ms = 100
+step_ms = 100
+warmup_runs = 1
+measurement_runs = 5  # paired throughput and latency passes
+memory_runs = 1
+percentiles = [50, 95, 99]
+percentile_method = "nearest_rank"
+
+# Check the referenced rule before accepting the schedule. No rule overrides.
+[rule_expectations]
+enabled = true
+rule_id = "WIDS-MGMT-BURST"
+event_type = "management_frame_burst"
+severity = "medium"
+subtypes = ["deauthentication", "disassociation"]
+group_by = ["sensor_id", "bssid", "frame_subtype"]
+threshold = 20
+window_ms = 10000
+cooldown_ms = 30000
+
+[targets]
+min_throughput_rps = 500
+max_latency_p95_ms = 2.0
+max_latency_p99_ms = 5.0
+min_passing_runs_per_percentile = 4
+max_peak_memory_mib = 128
+
+[correctness]
+expected_match_percent = 100
+max_unexpected_rejections = 0
+max_duplicate_alerts = 0
+max_schema_violations = 0
+max_privacy_violations = 0
+
+# Each cycle is a benign prefix followed by a single relevant subtype.
+# Each ten benign rows are seven beacons followed by three probe responses.
+# zero trigger_position means no decision. Other positions are one-based.
+[workloads.benign]
+id = "W01"
+cycles = 1000
+period_ms = 1000
+benign_per_cycle = 10
+relevant_per_cycle = 0
+relevant_subtypes = []
+trigger_position = 0
+records = 10000
+expected_alerts = 0
+
+[workloads.mixed]
+id = "W02"
+cycles = 100
+period_ms = 40000
+benign_per_cycle = 80
+relevant_per_cycle = 20
+relevant_subtypes = ["deauthentication", "disassociation"]
+trigger_position = 100
+records = 10000
+expected_alerts = 100
+
+[workloads.alert_heavy]
+id = "W03"
+cycles = 500
+period_ms = 40000
+benign_per_cycle = 0
+relevant_per_cycle = 20
+relevant_subtypes = ["deauthentication"]
+trigger_position = 20
+records = 10000
+expected_alerts = 500
+
+[workloads.suppression]
+id = "W04"
+cycles = 100
+period_ms = 40000
+benign_per_cycle = 0
+relevant_per_cycle = 100
+relevant_subtypes = ["deauthentication"]
+trigger_position = 20
+records = 10000
+expected_alerts = 100
+
+[workloads.extended]
+id = "W05"
+cycles = 1000
+period_ms = 40000
+benign_per_cycle = 80
+relevant_per_cycle = 20
+relevant_subtypes = ["deauthentication", "disassociation"]
+trigger_position = 100
+records = 100000
+expected_alerts = 1000
