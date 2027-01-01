@@ -39,6 +39,12 @@ Trên PR, phân biệt commit đầu nhánh mà developer đẩy lên với comm
 
 G02 kiểm tra tính lặp lại của suite Python trên GitHub. [F07](../evidence/live-to-wazuh-f07.md) kiểm tra chuyển alert tới Wazuh trong lab. Một job CI xanh không chứng minh chất lượng thu sóng, hiệu năng detector hay tình trạng hiện tại của Dashboard.
 
+## Nghiệm thu G02 ngày 01/01/2027
+
+[Run 51939515326](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326) cho thấy GitHub ghép đầu nhánh `faa6591` với `main` tại `29fe03c`, rồi checkout bản ghép tạm `cbf71bf`. Xem [ba SHA đầy đủ và kết quả](../evidence/github-actions-g02.md#remote-evidence). Khi PR có commit mới, hãy mở check gắn với commit đó để biết chính xác phiên bản nào đã qua kiểm thử.
+
+Ví dụ, tổng 464 ca gồm 463 PASS và một XFAIL. Validator chỉ chấp nhận ngoại lệ khi tên ca, loại kết quả và lý do đều khớp lỗi launcher đã biết. Nếu PowerShell bị thiếu và pytest bỏ qua ca này, cùng số lượng PASS vẫn có thể dẫn đến CI thất bại. Vì vậy cần đọc cả bảng validator khi nghiệm thu.
+
 ## Câu hỏi phỏng vấn
 
 1. Tại sao pytest có thể trả mã 0 dù thiếu PowerShell 7? Validator phát hiện bằng cách nào?

@@ -5,7 +5,7 @@ Last updated: **January 1, 2027**, Asia/Saigon.
 
 ## Current status
 
-**Day 7 Block 4B review.** [Windows CI passed on PR #2](#january-1-day-7-workload-review). The PR checklist still records 47/50. The hosted result is ready to reconcile with the [G02 record](evidence/github-actions-g02.md). The PR is open.
+**Day 7 Block 4B · [G02 accepted](evidence/github-actions-g02.md).** The [checklist](ACCEPTANCE_CHECKLIST.md) now records 48/50 on the PR branch. G05 and G09 remain open. [Finalization checks](#january-1-day-7-block-4b-finalization).
 
 **Day 7 Block 4A complete.** [Assessment and reproduction](#december-26-day-7-block-4a) found no blocker for the scripted Replay demo. The Windows pipeline interruption remains a medium operational limitation. Recommend offline CI for Block 4B. Acceptance stays at 47/50.
 
@@ -53,9 +53,22 @@ The [foreground CLI](#live-to-wazuh-block-3-live-cli) connects the decision iter
 
 ## Start the next session here
 
-**Finish the Block 4B evidence update, then review the Block 4C handoff.** Check for changes since the [January 1 review](#january-1-day-7-workload-review). Reconcile G02 and the G08 selection, agree on G05 targets before measuring, and account for every item in G09.
+**Next proposed task — Block 4C.1 handoff review.** Check the latest PR run and review changes to the 135-file G08 selection. Keep physical reception, simulated Serial, Wazuh and CI evidence separate. Agree on G05 targets before measuring and account for every item in G09.
 
 For a workload breakdown, report the last verified milestone, then split the next pending milestone into ordered time blocks with deliverables and observable exit criteria. State which checks were actually run. Use this checkpoint for planning and wait for implementation approval when requested.
+
+### January 1 Day 7 Block 4B finalization
+
+**G02 accepted on January 1, 2027, Asia/Saigon.** Verified the [hosted result and revision chain](evidence/github-actions-g02.md#remote-evidence) against the PR and checkout log. [Run 51939515326](https://github.com/congtuan2503/esp32-wireless-ids/actions/runs/51939515326) passed on the temporary merge of head `faa6591` into `29fe03c`. Later documentation commits have their own PR checks.
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| Windows local verification | PASS with known XFAIL | Python 3.14.2, existing virtual environment. Dependency check and all 27 validator tests passed. Full suite reported 463 passes and one known PowerShell pipeline XFAIL in 13.40 seconds. JUnit validation passed with zero failures, errors or unexpected skips. [PowerShell reproduction](../tests/README.md#windows-ci-reproduction). |
+| Workflow review | PASS | Read-only checkout, pinned actions, ten-minute timeout, synthetic inputs and no raw artifact upload. The job checks both exit codes. The [Windows interruption limitation](evidence/live-to-wazuh-f07.md#windows-shutdown) remains. |
+| Documentation | PASS | Verified 48 of 50 items, 37 added local links including anchors, Markdown fences, 135 tracked paths, identifier and credential patterns in added lines, and whitespace across both documentation changes. The full handoff review remains separate. |
+| New hardware, firmware, live SIEM and benchmarks | NOT RUN | Documentation and offline CI verification only. No runtime or test policy changes. No merge, release or default-branch badge. |
+
+Updated the [CI learning note](learning/30-github-actions-ci.md) and reconciled the delivery documents. The earlier workload review below preserves the pre-acceptance counts.
 
 ### January 1 Day 7 workload review
 
